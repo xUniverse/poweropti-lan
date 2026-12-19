@@ -6,7 +6,7 @@
 
 Bestätige deinen automatisch erkannten PowerOpti oder gib seine lokale IP-Adresse ein. Home Assistant zeigt Netzleistung, Bezug und Einspeisung in einem Gerät. Alle Messwerte kommen aus dem lokalen Netz. Die Integration benötigt weder Powerfox-Konto noch API-Schlüssel, MQTT oder YAML.
 
-[English guide](docs/EN.md) · [Technische Hinweise und Tests](docs/TECHNIK.md) · [Änderungen](CHANGELOG.md)
+[English guide](docs/EN.md) · [Firewall-Regeln](#firewall-regeln-für-den-lokalen-betrieb) · [Technische Hinweise und Tests](docs/TECHNIK.md) · [Änderungen](CHANGELOG.md)
 
 ## Update von PowerOpti LAN
 
@@ -37,6 +37,26 @@ Bereits vorhandene YAML-Sensoren, Powerfox-Cloud-Sensoren oder andere Integratio
 2. Fehlt der Vorschlag, wähle **Integration hinzufügen → Powerfox LAN**. Gib die private IPv4-Adresse ein, zum Beispiel `192.168.1.50`. Diese Variante funktioniert auch über getrennte Netze, sofern die HTTP-Verbindung erlaubt ist.
 3. Unter **Konfigurieren** kannst du das Abfrageintervall pro Gerät auf 1 bis 3.600 ganze Sekunden setzen. Standard sind 5 Sekunden. Häufigere Abfragen erzeugen mehr Netzwerkverkehr und liefern nur dann neue Werte, wenn der Zähler sie bereitstellt.
 
+## Firewall-Regeln für den lokalen Betrieb
+
+**Sperre die Powerfox-Cloud nur für den PowerOpti und lasse die Zeitsynchronisation (NTP) zu.** Die Integration selbst ändert keine Firewall-Regeln. Bei [Tests mit Firmware 2.0.2.x](https://github.com/michaelbeyhs/poweropti-local#faq) startete die lokale Schnittstelle nach einem Neustart erst, als der Lesekopf seine Uhr synchronisieren konnte. Für die gemeldete Version 2.02.28 ist das noch nicht separat bestätigt.
+
+### Beispiel für UniFi
+
+Wähle den PowerOpti als Quelle, etwa über eine reservierte DHCP-Adresse. **Die NTP-Freigabe muss vor der Internetsperre greifen.** Verwende dafür [geordnete Firewall-Regeln](https://help.ui.com/hc/en-us/articles/115003173168-Zone-Based-Firewalls-in-UniFi). Eine zusätzliche pauschale Internetsperre für das Gerät kann die Ausnahme unwirksam machen.
+
+| Reihenfolge | Quelle → Ziel | Zielport | Aktion |
+| --- | --- | --- | --- |
+| 1 | PowerOpti → lokaler DNS-Server, z. B. Router | UDP und TCP 53 | Erlauben |
+| 2 | PowerOpti → Zeitserver für `pool.ntp.org` | UDP 123 | Erlauben |
+| 3 | PowerOpti → übriges Internet (WAN) | Alle | Blockieren |
+
+Die IP-Adressen von `pool.ntp.org` können wechseln. Wenn die Firewall den Namen nicht laufend auflöst, erlaube dem PowerOpti ausgehend UDP 123 ins Internet oder leite den Namen per lokalem DNS auf einen funktionierenden NTP-Server im LAN um.
+
+**Im LAN** muss Home Assistant den PowerOpti auf TCP-Port 80 erreichen können. Bei getrennten VLANs auch den Antwortverkehr zulassen. Keine Portweiterleitung aus dem Internet einrichten.
+
+**Nach einem Neustart** prüfst du am Sensor **Datenqualität** und bei Bedarf an **Letzte Messung**, ob frische Werte eintreffen. Bleiben sie aus, prüfe zuerst DNS, NTP und die Reihenfolge der Regeln. Bei aktiver Sperre erhalten Powerfox-App und Portal keine neuen Cloud-Messwerte. Auch Firmwareupdates über die Cloud können ausbleiben.
+
 ## Messwerte
 
 | Sensor | Einheit | Standard | Bedeutung |
@@ -66,7 +86,7 @@ Für den PowerOpti wurde die Firmware **2.02.28** gemeldet. Die Versionsangabe s
 - Die Integration nutzt einen inoffiziellen lokalen Lesezugriff für PowerOpti-Stromzähler. Ein funktionierendes Antwortformat wurde an einem realen Gerät beobachtet. Andere Firmwarestände und Zählertypen können abweichen. Es gibt keine Garantie für alle Modelle.
 - Der Dialog akzeptiert private IPv4-Adressen aus den Bereichen 10.x.x.x, 172.16.x.x bis 172.31.x.x und 192.168.x.x. Home Assistant muss den PowerOpti im lokalen Netz über TCP-Port 80 erreichen. Gib die Adresse ohne `http://`, Port oder Pfad ein.
 - Die Abfrage läuft über unverschlüsseltes HTTP im eigenen Netz. Gib diesen Port nicht im Internet frei. Die Integration selbst kontaktiert weder den Hersteller noch einen anderen Cloud-Dienst. Das Gerät kann unabhängig davon eigene Verbindungen aufbauen.
-- Die Geräteuhr muss stimmen. Die Integration kann den Lesekopf nur dann automatisch erkennen, wenn seine mDNS-Ankündigung das Home-Assistant-Netz erreicht und eine gültige Gerätekennung vorliegt. Ob ein PowerOpti nach einem Neustart ohne Internet seine Zeit synchronisieren kann, hängt von seiner Firmware und der Netzkonfiguration ab.
+- Die Geräteuhr muss stimmen. Die Integration kann den Lesekopf nur dann automatisch erkennen, wenn seine mDNS-Ankündigung das Home-Assistant-Netz erreicht und eine gültige Gerätekennung vorliegt.
 - Die Software wurde mit Home Assistant Core 2026.2.3 und 2026.12.2 in getrennten Testumgebungen geprüft. Für die automatisierten Tests antwortet ein simuliertes Gerät.
 
 ## Probleme beheben

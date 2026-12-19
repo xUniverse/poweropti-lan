@@ -1,7 +1,7 @@
 """Shared settings for PowerOpti LAN."""
 
-from datetime import timedelta
-
 DOMAIN = "poweropti_lan"
 NAME = "PowerOpti LAN"
-POLL_INTERVAL = timedelta(seconds=5)
+INTERVAL = "scan_interval"
+DEFAULT_SECONDS = 5
+MAX_SECONDS = 3600

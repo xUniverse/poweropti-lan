@@ -9,6 +9,9 @@
       },
       "export_energy": {
         "default": "mdi:transmission-tower-export"
+      },
+      "quality": {
+        "default": "mdi:check-network-outline"
       }
     }
   }

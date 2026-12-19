@@ -1,7 +1,8 @@
-"""Instantaneous grid power and two energy registers of one PowerOpti."""
+"""Grid measurements, optional tariffs and diagnostics."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -9,13 +10,17 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfEnergy, UnitOfPower
+from homeassistant.const import (
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityCategory,
+    UnitOfEnergy,
+    UnitOfPower,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .client import Reading
 from .const import DOMAIN, NAME
 from .coordinator import PowerOptiCoordinator, PowerOptiEntry
 
@@ -26,7 +31,7 @@ PARALLEL_UPDATES = 0
 class MeterSensorDescription(SensorEntityDescription):
     """Map one physical register to an entity."""
 
-    read: Callable[[Reading], int | float]
+    read: Callable[[PowerOptiCoordinator], int | float | datetime | str | None]
 
 
 SENSORS = (
@@ -37,7 +42,7 @@ SENSORS = (
         native_unit_of_measurement=UnitOfPower.WATT,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
-        read=lambda sample: sample.watts,
+        read=lambda c: c.data.watts,
     ),
     MeterSensorDescription(
         key="import_energy",
@@ -46,7 +51,7 @@ SENSORS = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
         suggested_display_precision=3,
-        read=lambda sample: sample.imported_kwh,
+        read=lambda c: c.data.imported_kwh,
     ),
     MeterSensorDescription(
         key="export_energy",
@@ -55,7 +60,63 @@ SENSORS = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
         suggested_display_precision=3,
-        read=lambda sample: sample.exported_kwh,
+        read=lambda c: c.data.exported_kwh,
+    ),
+    *(
+        MeterSensorDescription(
+            key=key,
+            translation_key=key,
+            device_class=SensorDeviceClass.ENERGY,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+            suggested_display_precision=3,
+            entity_registry_enabled_default=False,
+            read=reader,
+        )
+        for key, reader in (
+            (
+                "tariff_1",
+                lambda c: None if c.data.t1_wh is None else c.data.t1_wh / 1000,
+            ),
+            (
+                "tariff_2",
+                lambda c: None if c.data.t2_wh is None else c.data.t2_wh / 1000,
+            ),
+        )
+    ),
+    MeterSensorDescription(
+        key="last_reading",
+        translation_key="last_reading",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        read=lambda c: datetime.fromtimestamp(c.data.timestamp, UTC),
+    ),
+    MeterSensorDescription(
+        key="signal",
+        translation_key="signal",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        read=lambda c: c.signal,
+    ),
+    MeterSensorDescription(
+        key="quality",
+        translation_key="quality",
+        device_class=SensorDeviceClass.ENUM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        options=[
+            "obis",
+            "compact",
+            "stale",
+            "offline",
+            "invalid",
+            "decreased",
+            "identity",
+            "tariff",
+        ],
+        read=lambda c: c.status,
     ),
 )
 
@@ -65,7 +126,7 @@ async def async_setup_entry(
     entry: PowerOptiEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Create all three sensors under one device."""
+    """Create the sensors under one device."""
     async_add_entities(MeterSensor(entry, description) for description in SENSORS)
 
 
@@ -89,9 +150,16 @@ class MeterSensor(CoordinatorEntity[PowerOptiCoordinator], SensorEntity):
         )
 
     @property
-    def native_value(self) -> int | float:
-        """No additional request is made when Home Assistant reads a sensor."""
-        return self.entity_description.read(self.coordinator.data)
+    def available(self) -> bool:
+        """Show the cause during an outage without exposing old readings as live."""
+        if self.entity_description.key == "quality":
+            return True
+        return super().available and self.native_value is not None
+
+    @property
+    def native_value(self) -> int | float | datetime | str | None:
+        """Read the shared snapshot without any additional requests."""
+        return self.entity_description.read(self.coordinator)
 
     @property
     def extra_state_attributes(self) -> dict[str, float] | None:

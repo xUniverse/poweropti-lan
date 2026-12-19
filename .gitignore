@@ -1,0 +1,24 @@
+# Lokale Entwicklung
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.zip
+.DS_Store
+.vscode/
+.idea/
+.env
+.env.*
+# Home Assistant
+.storage/
+.homeassistant/
+secrets.yaml
+configuration.yaml
+home-assistant*.db*
+*.log
+*.log.*

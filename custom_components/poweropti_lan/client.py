@@ -199,7 +199,7 @@ class PowerOptiClient:
                             raise UnsupportedReply("Response too long")
                     return bytes(body)
         except (aiohttp.ClientError, TimeoutError, OSError) as err:
-            raise Unreachable("PowerOpti LAN connection failed") from err
+            raise Unreachable("Powerfox LAN connection failed") from err
 
     async def async_read(self) -> Reading:
         """Back off unsupported OBIS queries. Never mix registers from both calls."""

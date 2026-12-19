@@ -1,0 +1,44 @@
+{
+  "title": "PowerOpti LAN",
+  "config": {
+    "step": {
+      "user": {
+        "title": "PowerOpti verbinden",
+        "description": "Gib die lokale IPv4-Adresse des PowerOpti ein, zum Beispiel 192.168.1.50. Home Assistant prüft die Messwerte direkt am Gerät.",
+        "data": {
+          "host": "IP-Adresse"
+        }
+      },
+      "reconfigure": {
+        "title": "IP-Adresse ändern",
+        "description": "Verwende nur die neue Adresse desselben Stromzählers. Für einen anderen Zähler lege einen neuen Eintrag an.",
+        "data": {
+          "host": "IP-Adresse"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Gib eine private IPv4-Adresse ohne http://, Port oder Pfad ein.",
+      "cannot_connect": "PowerOpti nicht erreichbar. Prüfe IP-Adresse, WLAN und den Zugriff von Home Assistant auf TCP-Port 80.",
+      "invalid_time": "Der Zeitstempel ist veraltet oder liegt in der Zukunft. Prüfe die Uhrzeiten und versuche es nach dem Gerätestart erneut.",
+      "unsupported": "Die Antwort enthält keine unterstützten PowerOpti-Messwerte. Prüfe das Gerät und die Firmware."
+    },
+    "abort": {
+      "already_configured": "Diese IP-Adresse ist bereits eingerichtet.",
+      "reconfigure_successful": "Die IP-Adresse wurde aktualisiert."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "grid_power": {
+        "name": "Netzleistung"
+      },
+      "import_energy": {
+        "name": "Netzbezug"
+      },
+      "export_energy": {
+        "name": "Einspeisung"
+      }
+    }
+  }
+}

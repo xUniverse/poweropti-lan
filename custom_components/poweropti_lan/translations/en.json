@@ -1,0 +1,44 @@
+{
+  "title": "PowerOpti LAN",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect your PowerOpti",
+        "description": "Enter the local IPv4 address of your PowerOpti, for example 192.168.1.50. Home Assistant will check the readings directly on the device.",
+        "data": {
+          "host": "IP address"
+        }
+      },
+      "reconfigure": {
+        "title": "Change IP address",
+        "description": "Enter the new address of the same meter only. For a different meter, create a new entry.",
+        "data": {
+          "host": "IP address"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Enter a private IPv4 address without http://, port or path.",
+      "cannot_connect": "Cannot reach the PowerOpti. Check the IP address, Wi-Fi and access from Home Assistant to TCP port 80.",
+      "invalid_time": "The timestamp is stale or in the future. Check the clocks and retry after the device has finished starting.",
+      "unsupported": "The device did not return supported PowerOpti readings. Check the device and firmware."
+    },
+    "abort": {
+      "already_configured": "This IP address is already configured.",
+      "reconfigure_successful": "The IP address has been updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "grid_power": {
+        "name": "Grid power"
+      },
+      "import_energy": {
+        "name": "Grid import"
+      },
+      "export_energy": {
+        "name": "Grid export"
+      }
+    }
+  }
+}

@@ -1,20 +1,22 @@
-# PowerOpti LAN · 1.1.0
+# Powerfox LAN · 1.1.1
 
 A community integration for compatible PowerOpti electricity meters. The sensors share a local measurement, normally every five seconds. The reader ID and Wi-Fi level are checked separately about once a minute at the default interval. The request works without an API key, user account, MQTT broker or YAML configuration.
 
-## Upgrade from 1.0.0
+## Upgrade from PowerOpti LAN
 
-Check that the configured address still belongs to the correct reader. Upgrade the existing installation and restart Home Assistant. Keep the existing config entry to retain the three original entity IDs. The integration binds a supported reader ID to this entry on a successful poll. It does not import history from cloud, YAML or other integrations.
+Version 1.1.1 introduces the name **Powerfox LAN**. The repository URL and the internal domain `poweropti_lan` stay the same. Keep the existing entry to preserve registered entity IDs and custom titles.
+
+Check that the configured address still belongs to the correct reader. Upgrade the existing installation and restart Home Assistant. The integration binds a supported reader ID to this entry on a successful poll. It does not import history from cloud, YAML or other integrations.
 
 ## Install
 
-To install through HACS, add this GitHub repository as a custom repository of type **Integration**. Download **PowerOpti LAN**, restart Home Assistant and continue with step 3 below.
+To install through HACS, add this GitHub repository as a custom repository of type **Integration**. Download **Powerfox LAN**, restart Home Assistant and continue with step 3 below.
 
 For manual installation, follow all four steps.
 
 1. Choose **Code → Download ZIP** on GitHub. Extract the archive. Copy only `custom_components/poweropti_lan` into the `custom_components` directory next to your Home Assistant `configuration.yaml`, keeping the existing integrations intact. The folder directly inside `custom_components` must be called `poweropti_lan`.
 2. On Home Assistant OS, verify that `/config/custom_components/poweropti_lan/manifest.json` exists. Restart Home Assistant when a brief interruption is convenient.
-3. Go to **Settings → Devices & services → Add integration → PowerOpti LAN**.
+3. Go to **Settings → Devices & services → Add integration → Powerfox LAN**.
 4. Confirm a discovered device if available, or enter the private IPv4 address of the device, for example `192.168.1.50`. Home Assistant verifies a fresh reading before saving the entry.
 
 | Sensor | Unit | Meaning |
@@ -28,6 +30,8 @@ Use **Configure** to set a polling interval from 1 to 3,600 whole seconds per re
 The power entity also exposes `bezug_kwh` and `einspeisung_kwh`. You can select the energy sensors in the Energy dashboard after checking the readings against your meter. Avoid counting both local and cloud sensors for the same energy. Existing dashboards, billing settings and historical entity data stay unchanged.
 
 ## Operation
+
+The owner of the reference PowerOpti reported firmware **2.02.28**. Firmware detection is not automatic. Full hardware validation of this release on that version is still pending.
 
 Home Assistant needs local HTTP access on TCP port 80. Keep the meter off the public internet. The device may contact the manufacturer independently. A clock more than 30 seconds behind or 5 seconds ahead causes readings to be rejected. Check clock synchronization after a power outage.
 

@@ -1,4 +1,4 @@
-# PowerOpti LAN 1.1.0 · Technik und Testumfang
+# Powerfox LAN 1.1.1 · Technik und Testumfang
 
 ## Datenweg
 
@@ -28,7 +28,7 @@ Home Assistant kann einen über mDNS angekündigten HTTP-Dienst mit Namen `power
 
 Die Gerätekennung identifiziert den Lesekopf und dient der Zuordnung, nicht der Authentifizierung. Die Geräte- und Sensor-IDs in Home Assistant basieren unverändert auf der Eintrags-ID. Für einen IP-Wechsel dient **Neu konfigurieren**. Für einen anderen Stromzähler sollte ein eigener Eintrag angelegt werden.
 
-Beim Laden, nach einem Fehler und sonst beim ersten Abruf nach mindestens 60 Sekunden prüft die Integration `box_id` und liest `wifi_rssi`. Ein Wechsel zwischen zwei Prüfungen kann zunächst unbemerkt bleiben. Fehlende WLAN-Daten sperren nur das WLAN-Signal. Die Firmwareversion wird mangels verifizierter lokaler Abfrage nicht angezeigt.
+Beim Laden, nach einem Fehler und sonst beim ersten Abruf nach mindestens 60 Sekunden prüft die Integration `box_id` und liest `wifi_rssi`. Ein Wechsel zwischen zwei Prüfungen kann zunächst unbemerkt bleiben. Fehlende WLAN-Daten sperren nur das WLAN-Signal. Die gemeldete Firmware des Referenzgeräts ist **2.02.28**. Eine automatische lokale Versionsabfrage ist nicht verifiziert. Die Integration hinterlegt daher keine fest vorgegebene Firmware am Gerät.
 
 | Status Datenqualität | Auswirkung |
 | --- | --- |

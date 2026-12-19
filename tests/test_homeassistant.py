@@ -5,6 +5,7 @@ import base64
 import json
 import tempfile
 import time
+from ipaddress import ip_address
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
@@ -14,6 +15,7 @@ from homeassistant import bootstrap, config_entries, core, loader
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import translation
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.setup import async_setup_component
 
 DOMAIN = "poweropti_lan"
@@ -29,6 +31,9 @@ class LocalMeter:
         self.exported = 11234
         self.age = 0
         self.mode = "valid"
+        self.box = ""
+        self.obis = False
+        self.signal = "-51"
         self.calls = []
         self.requests = []
         app = web.Application()
@@ -50,6 +55,29 @@ class LocalMeter:
         if self.mode == "oversize":
             return web.Response(body=b" " * 2049)
         line = f"0 {int(time.time()) - self.age} {self.watts} {self.imported} 0 0 {self.exported} 87"
+        key = self.requests[-1]["params"]["key"]
+        if key == "box_id":
+            line = self.box
+        elif key == "wifi_rssi":
+            line = self.signal
+        elif key == "atad_tsetal":
+            line = ""
+            if self.obis:
+                line = json.dumps(
+                    [
+                        {
+                            "t": int(time.time()) - self.age,
+                            "div": 0,
+                            "d": [
+                                {"o": "0100100700ff", "v": str(self.watts)},
+                                {"o": "0100010800ff", "v": str(self.imported)},
+                                {"o": "0100020800ff", "v": str(self.exported)},
+                                {"o": "0100010801ff", "v": "10100"},
+                                {"o": "0100010802ff", "v": "20200"},
+                            ],
+                        }
+                    ]
+                )
         payload = json.dumps(
             {
                 "jsonrpc": "2.0",
@@ -113,7 +141,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         entries = er.async_entries_for_config_entry(
             er.async_get(self.hass), entry.entry_id
         )
-        self.assertEqual(len(entries), 3)
+        self.assertEqual(len(entries), 8)
         return {e.unique_id: e.entity_id for e in entries}
 
     def values(self):
@@ -126,9 +154,9 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
             dr.async_get(self.hass), entry.entry_id
         )
         self.assertEqual(len(devices), 1)
-        self.assertEqual(len(self.identities(entry)), 3)
+        self.assertEqual(len(self.identities(entry)), 8)
         s = self.values()
-        self.assertEqual(len(s), 3)
+        self.assertEqual(len(s), 5)
         p = s["sensor.poweropti_lan_netzleistung"]
         self.assertEqual(p.state, "-241")
         self.assertEqual(p.attributes["unit_of_measurement"], "W")
@@ -146,7 +174,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.meter.calls[0][0], f"http://{HOST}/rpc")
         self.assertFalse(self.meter.calls[0][1]["allow_redirects"])
         self.assertEqual(
-            self.meter.requests[0],
+            self.meter.requests[1],
             {
                 "jsonrpc": "2.0",
                 "id": 1,
@@ -201,7 +229,15 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
             with self.assertLogs(level="ERROR"):
                 await coordinator.async_refresh()
             self.assertFalse(coordinator.last_update_success)
-            self.assertEqual({s.state for s in self.values().values()}, {"unavailable"})
+            states = self.values()
+            quality = states.pop(self.identities(entry)[f"{entry.entry_id}_quality"])
+            self.assertEqual(
+                quality.state,
+                {"backwards": "decreased", "timeout": "offline", "stale": "stale"}[
+                    problem
+                ],
+            )
+            self.assertEqual({s.state for s in states.values()}, {"unavailable"})
             self.meter.age = 0
             self.meter.imported = 1234567
             self.meter.mode = "valid"
@@ -238,7 +274,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
     async def test_two_devices(self):
         first = await self.add()
         second = await self.add("192.168.1.51")
-        self.assertEqual(len(self.values()), 6)
+        self.assertEqual(len(self.values()), 10)
         self.assertFalse(set(self.identities(first)) & set(self.identities(second)))
         form = await self.flow.async_init(
             DOMAIN, context={"source": "reconfigure", "entry_id": first.entry_id}
@@ -270,3 +306,197 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         calls = len(self.meter.calls)
         await asyncio.sleep(5.8)
         self.assertEqual(len(self.meter.calls), calls)
+
+    def discovery(self, host=HOST):
+        address = ip_address(host)
+        info = ZeroconfServiceInfo(
+            ip_address=address,
+            ip_addresses=[address],
+            port=80,
+            hostname="powerfox.local.",
+            type="_http._tcp.local.",
+            name="powerfox._http._tcp.local.",
+            properties={},
+        )
+        return self.flow.async_init(DOMAIN, context={"source": "zeroconf"}, data=info)
+
+    async def test_auto_discovery_with_confirmation(self):
+        self.meter.box = "02:00:00:00:00:01"
+        self.meter.obis = True
+        form = await self.discovery()
+        self.assertEqual(form["step_id"], "zeroconf_confirm")
+        self.assertFalse(self.hass.config_entries.async_entries(DOMAIN))
+        result = await self.flow.async_configure(form["flow_id"], {})
+        await self.hass.async_block_till_done()
+        entry = result["result"]
+        self.assertEqual(entry.unique_id, "020000000001")
+        self.assertEqual(entry.runtime_data.status, "obis")
+        self.assertEqual(
+            (await self.discovery("192.168.1.51"))["reason"], "already_configured"
+        )
+        self.assertEqual(entry.data["host"], HOST)
+
+    async def test_reject_untrusted_discovery(self):
+        self.assertEqual((await self.discovery("8.8.8.8"))["type"], "abort")
+        self.assertFalse(self.meter.calls)
+        self.assertEqual((await self.discovery())["type"], "abort")
+        self.meter.box = "020000000001"
+        form = await self.discovery()
+        self.meter.box = "020000000002"
+        result = await self.flow.async_configure(form["flow_id"], {})
+        self.assertEqual(result["reason"], "wrong_device")
+
+    async def test_options_and_legacy_id(self):
+        entry = await self.add()
+        old = self.identities(entry)
+        self.assertIsNone(entry.unique_id)
+        self.meter.box = "02-00-00-00-00-01"
+        manager = self.hass.config_entries.options
+        form = await manager.async_init(entry.entry_id)
+        result = await manager.async_configure(form["flow_id"], {"scan_interval": 12})
+        self.assertEqual(result["type"], "create_entry")
+        await self.hass.async_block_till_done()
+        self.assertEqual(entry.unique_id, "020000000001")
+        self.assertEqual(entry.runtime_data.update_interval.total_seconds(), 12)
+        self.assertEqual(self.identities(entry), old)
+        self.assertIn(f"{entry.entry_id}_grid_power", old)
+
+    async def test_box_guard(self):
+        self.meter.box = "020000000001"
+        entry = await self.add()
+        result = await self.flow.async_configure(
+            await self.start(), {"host": "192.168.1.52"}
+        )
+        self.assertEqual(result["reason"], "already_configured")
+        self.meter.box = "020000000002"
+        form = await self.flow.async_init(
+            DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+        )
+        result = await self.flow.async_configure(
+            form["flow_id"], {"host": "192.168.1.52"}
+        )
+        self.assertEqual(result["errors"]["base"], "wrong_device")
+        self.assertEqual(entry.data["host"], HOST)
+        coordinator = entry.runtime_data
+        coordinator._next_check = 0
+        with self.assertLogs(level="ERROR"):
+            await coordinator.async_refresh()
+        self.assertFalse(coordinator.last_update_success)
+        self.assertEqual(coordinator.status, "identity")
+
+    async def test_obis_and_optional_entities(self):
+        self.meter.obis = True
+        entry = await self.add()
+        ids = self.identities(entry)
+
+        def entity(key):
+            return ids[f"{entry.entry_id}_{key}"]
+
+        states = self.values()
+        self.assertEqual(states[entity("quality")].state, "obis")
+        self.assertEqual(states[entity("signal")].state, "-51")
+        self.assertEqual(states[entity("grid_power")].state, "-241")
+        self.assertNotIn("tnerruc", [r["params"]["key"] for r in self.meter.requests])
+        registry = er.async_get(self.hass)
+        for key in ("tariff_1", "tariff_2", "last_reading"):
+            self.assertNotIn(entity(key), states)
+            registry.async_update_entity(entity(key), disabled_by=None)
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        await self.hass.async_block_till_done()
+        states = self.values()
+        self.assertEqual(float(states[entity("tariff_1")].state), 10.1)
+        self.assertEqual(float(states[entity("tariff_2")].state), 20.2)
+        self.assertEqual(
+            states[entity("last_reading")].attributes["device_class"], "timestamp"
+        )
+        self.meter.signal = ""
+        entry.runtime_data._next_check = 0
+        await entry.runtime_data.async_refresh()
+        self.assertEqual(self.values()[entity("signal")].state, "unavailable")
+        self.assertEqual(self.values()[entity("grid_power")].state, "-241")
+
+    async def test_switch_format_and_recover(self):
+        self.meter.obis = True
+        entry = await self.add()
+        c = entry.runtime_data
+        self.meter.obis = False
+        self.meter.imported += 10
+        await c.async_refresh()
+        self.assertEqual(c.data.source, "compact")
+        self.assertEqual(c.status, "tariff")
+        self.assertIsNone(c.data.t1_wh)
+        self.assertEqual(
+            self.values()["sensor.poweropti_lan_netzbezug"].state, "1234.577"
+        )
+        self.meter.obis = True
+        before = len(self.meter.calls)
+        await c.async_refresh()
+        self.assertEqual(len(self.meter.calls), before + 1)
+        self.assertEqual(c.data.source, "compact")
+        c.client._retry_at = 0
+        await c.async_refresh()
+        self.assertEqual(c.status, "obis")
+        self.assertEqual(c.data.t1_wh, 10100)
+
+    async def test_obis_export_regression(self):
+        self.meter.obis = True
+        entry = await self.add()
+        c = entry.runtime_data
+        self.meter.exported -= 10
+        with self.assertLogs(level="ERROR"):
+            await c.async_refresh()
+        self.assertFalse(c.last_update_success)
+        self.assertEqual(c.status, "decreased")
+        self.assertEqual(c.data.exported_wh, 11234)
+        self.meter.exported += 11
+        await c.async_refresh()
+        self.assertTrue(c.last_update_success)
+        self.assertEqual(c.status, "obis")
+
+    async def test_stale_obis_and_compact(self):
+        self.meter.obis = True
+        entry = await self.add()
+        self.meter.age = 300
+        with self.assertLogs(level="ERROR"):
+            await entry.runtime_data.async_refresh()
+        self.assertEqual(entry.runtime_data.status, "stale")
+        self.assertEqual(
+            [r["params"]["key"] for r in self.meter.requests[-2:]],
+            ["atad_tsetal", "tnerruc"],
+        )
+        self.assertEqual(
+            self.values()["sensor.poweropti_lan_netzleistung"].state, "unavailable"
+        )
+        self.meter.age = 0
+        await entry.runtime_data.async_refresh()
+        self.assertEqual(entry.runtime_data.status, "obis")
+
+    async def test_clock_and_rssi_cadence(self):
+        entry = await self.add()
+        c = entry.runtime_data
+        self.meter.signal = "-72"
+        before = len(self.meter.calls)
+        await c.async_refresh()
+        self.assertEqual(c.signal, -51)
+        self.assertEqual(len(self.meter.calls), before + 1)
+        c._next_check = 0
+        await c.async_refresh()
+        self.assertEqual(c.signal, -72)
+        self.assertEqual(
+            [x["params"]["key"] for x in self.meter.requests[-3:]],
+            ["box_id", "wifi_rssi", "tnerruc"],
+        )
+
+    async def test_configured_reader_never_loses_binding(self):
+        self.meter.box = "020000000001"
+        entry = await self.add()
+        coordinator = entry.runtime_data
+        self.meter.box = ""
+        coordinator._next_check = 0
+        with self.assertLogs(level="ERROR"):
+            await coordinator.async_refresh()
+        self.assertEqual(coordinator.status, "identity")
+        self.assertEqual(entry.unique_id, "020000000001")
+        self.meter.box = "020000000001"
+        await coordinator.async_refresh()
+        self.assertTrue(coordinator.last_update_success)

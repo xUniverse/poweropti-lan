@@ -1,16 +1,18 @@
-<img align="right" width="84" height="84" alt="PowerOpti LAN" src="custom_components/poweropti_lan/brand/icon.png">
+<img align="right" width="84" height="84" alt="Powerfox LAN" src="custom_components/poweropti_lan/brand/icon.png">
 
-# PowerOpti LAN
+# Powerfox LAN
 
-**Home Assistant · Version 1.1.0 · Deutsch und Englisch**
+**Home Assistant · Version 1.1.1 · Deutsch und Englisch**
 
 Bestätige deinen automatisch erkannten PowerOpti oder gib seine lokale IP-Adresse ein. Home Assistant zeigt Netzleistung, Bezug und Einspeisung in einem Gerät. Alle Messwerte kommen aus dem lokalen Netz. Die Integration benötigt weder Powerfox-Konto noch API-Schlüssel, MQTT oder YAML.
 
 [English guide](docs/EN.md) · [Technische Hinweise und Tests](docs/TECHNIK.md) · [Änderungen](CHANGELOG.md)
 
-## Update von 1.0.0
+## Update von PowerOpti LAN
 
-Aktualisiere den bestehenden Eintrag über HACS oder ersetze den Ordner `custom_components/poweropti_lan` und starte Home Assistant neu. **Behalte den bisherigen Integrationseintrag.** Die drei bisherigen Sensoren verwenden weiterhin ihre bisherigen eindeutigen IDs. Prüfe vor dem Update die IP-Zuordnung, da die Integration den Lesekopf bei der ersten erfolgreichen Abfrage anhand seiner Gerätekennung zuordnet, sofern verfügbar.
+Seit Version 1.1.1 heißt die Integration **Powerfox LAN**. Das GitHub-Repository und die interne Kennung `poweropti_lan` bleiben gleich. Es genügt, die bestehende Installation zu aktualisieren. Neue Entitäten können den Präfix `sensor.powerfox_lan_` erhalten. Bereits registrierte Entitäten behalten ihre IDs.
+
+Aktualisiere den bestehenden Eintrag über HACS oder ersetze den Ordner `custom_components/poweropti_lan` und starte Home Assistant neu. **Behalte den bisherigen Integrationseintrag.** Prüfe beim Wechsel von 1.0.0 die IP-Zuordnung. Ab 1.1.0 ordnet die Integration den Lesekopf nach der ersten erfolgreichen Abfrage anhand seiner Gerätekennung zu, sofern verfügbar.
 
 Bereits vorhandene YAML-Sensoren, Powerfox-Cloud-Sensoren oder andere Integrationen bleiben separat. Es gibt keine automatische Übernahme ihrer Statistik.
 
@@ -19,7 +21,7 @@ Bereits vorhandene YAML-Sensoren, Powerfox-Cloud-Sensoren oder andere Integratio
 ### Über HACS
 
 1. Kopiere die URL dieses GitHub-Repositorys. Öffne in HACS das Menü oben rechts und wähle **Benutzerdefinierte Repositorys**.
-2. Füge die URL als Typ **Integration** hinzu. Suche **PowerOpti LAN** und lade die Integration herunter.
+2. Füge die URL als Typ **Integration** hinzu. Suche **Powerfox LAN** und lade die Integration herunter.
 3. Starte Home Assistant neu, sobald eine kurze Unterbrechung der Automationen möglich ist. Fahre mit [Einrichtung](#einrichtung) fort.
 
 ### Manuell
@@ -32,7 +34,7 @@ Bereits vorhandene YAML-Sensoren, Powerfox-Cloud-Sensoren oder andere Integratio
 ## Einrichtung
 
 1. Öffne **Einstellungen → Geräte & Dienste**. Wenn Home Assistant den PowerOpti über mDNS findet, prüfe die vorgeschlagene Adresse und bestätige die Einrichtung.
-2. Fehlt der Vorschlag, wähle **Integration hinzufügen → PowerOpti LAN**. Gib die private IPv4-Adresse ein, zum Beispiel `192.168.1.50`. Diese Variante funktioniert auch über getrennte Netze, sofern die HTTP-Verbindung erlaubt ist.
+2. Fehlt der Vorschlag, wähle **Integration hinzufügen → Powerfox LAN**. Gib die private IPv4-Adresse ein, zum Beispiel `192.168.1.50`. Diese Variante funktioniert auch über getrennte Netze, sofern die HTTP-Verbindung erlaubt ist.
 3. Unter **Konfigurieren** kannst du das Abfrageintervall pro Gerät auf 1 bis 3.600 ganze Sekunden setzen. Standard sind 5 Sekunden. Häufigere Abfragen erzeugen mehr Netzwerkverkehr und liefern nur dann neue Werte, wenn der Zähler sie bereitstellt.
 
 ## Messwerte
@@ -58,6 +60,8 @@ Prüfe zuerst die Zählerstände und die Richtung der Leistung am Stromzähler. 
 Die Integration lässt deine bestehenden Datenquellen und Preise unverändert. Hinterlege dieselbe Energiemenge nur einmal. Falls bereits ein Cloud-Zähler aktiv ist, prüfe die lokalen Werte zunächst parallel. Vorhandene Statistiken bleiben bei den ursprünglichen Entitäten. Die neuen Sensoren starten ihre eigene Historie.
 
 ## Kompatibilität
+
+Für den PowerOpti wurde die Firmware **2.02.28** gemeldet. Die Versionsangabe stammt vom Betreiber des Referenzgeräts. Die Integration liest die Firmwareversion nicht automatisch aus. Ein vollständiger Praxistest aller Funktionen auf diesem Firmwarestand steht noch aus.
 
 - Die Integration nutzt einen inoffiziellen lokalen Lesezugriff für PowerOpti-Stromzähler. Ein funktionierendes Antwortformat wurde an einem realen Gerät beobachtet. Andere Firmwarestände und Zählertypen können abweichen. Es gibt keine Garantie für alle Modelle.
 - Der Dialog akzeptiert private IPv4-Adressen aus den Bereichen 10.x.x.x, 172.16.x.x bis 172.31.x.x und 192.168.x.x. Home Assistant muss den PowerOpti im lokalen Netz über TCP-Port 80 erreichen. Gib die Adresse ohne `http://`, Port oder Pfad ein.
@@ -88,4 +92,4 @@ Entferne zuerst bei Bedarf Verweise im Energiedashboard und in eigenen Automatio
 
 ## Hintergrund
 
-PowerOpti LAN ist ein eigenständiges Community-Projekt. Die [Beschreibung des lokalen Messzugriffs im EVCC-Issue 37009](https://github.com/evcc-io/evcc/issues/37009) geht auf Michael Beyhs zurück. Danke auch für seine [Dokumentation der lokalen Schnittstelle und der OBIS-Felder](https://github.com/michaelbeyhs/poweropti-local). Beide Integrationen sind eigenständig. PowerOpti LAN hat keine Abhängigkeit von EVCC. Die technische Dokumentation erläutert das unterstützte Format und die Grenzen der Messprüfung.
+Powerfox LAN ist ein eigenständiges Community-Projekt. Die [Beschreibung des lokalen Messzugriffs im EVCC-Issue 37009](https://github.com/evcc-io/evcc/issues/37009) geht auf Michael Beyhs zurück. Danke auch für seine [Dokumentation der lokalen Schnittstelle und der OBIS-Felder](https://github.com/michaelbeyhs/poweropti-local). Beide Integrationen sind eigenständig. Powerfox LAN hat keine Abhängigkeit von EVCC. Die technische Dokumentation erläutert das unterstützte Format und die Grenzen der Messprüfung.

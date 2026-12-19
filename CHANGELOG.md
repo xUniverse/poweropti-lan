@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.1.1 · 19.12.2026
+
+- Die Integration heißt jetzt **Powerfox LAN**. Home Assistant, HACS und beide Sprachversionen verwenden den neuen Namen.
+- Das Update behält die interne Kennung, bereits registrierte Entitäts-IDs und selbst vergebene Eintragsnamen bei.
+- Die Dokumentation nennt die vom Betreiber gemeldete PowerOpti-Firmware 2.02.28.
+
 ## 1.1.0 · 19.12.2026
 
 - OBIS-Auswertung mit geprüfter Ersatzabfrage im bisherigen Kompaktformat.

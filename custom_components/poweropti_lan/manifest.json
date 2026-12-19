@@ -1,0 +1,20 @@
+{
+  "domain": "poweropti_lan",
+  "name": "PowerOpti LAN",
+  "categories": [
+    "energy.meters_monitoring"
+  ],
+  "codeowners": [
+    "@xUniverse"
+  ],
+  "config_flow": true,
+  "connectivity": [
+    "network"
+  ],
+  "documentation": "https://github.com/xUniverse/poweropti-lan#readme",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/xUniverse/poweropti-lan/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

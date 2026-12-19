@@ -1,0 +1,15 @@
+{
+  "entity": {
+    "sensor": {
+      "grid_power": {
+        "default": "mdi:meter-electric-outline"
+      },
+      "import_energy": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "export_energy": {
+        "default": "mdi:transmission-tower-export"
+      }
+    }
+  }
+}

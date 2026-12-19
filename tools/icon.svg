@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>PowerOpti LAN</title>
+  <rect x="0" y="0" width="256" height="256" rx="60" fill="#102b43"/>
+  <g fill="none" stroke-width="18" stroke-linecap="round">
+    <path d="M56 178 A88 88 0 0 1 199 76" stroke="#52e3ca"/>
+    <path d="M213 107 A88 88 0 0 1 200 178" stroke="#ffa94c"/>
+  </g>
+  <path d="M146 70 L85 139 Q81 145 89 145 H120 L104 191 Q102 199 109 194 L174 119 Q178 113 170 113 H139 L151 74 Q154 64 146 70 Z" fill="#fff"/>
+  <rect x="69" y="211" width="118" height="13" rx="6.5" fill="#52e3ca"/>
+</svg>

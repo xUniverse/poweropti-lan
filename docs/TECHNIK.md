@@ -1,41 +1,54 @@
-# Technik und Testumfang
+# PowerOpti LAN 1.1.0 · Technik und Testumfang
 
 ## Datenweg
 
-Ein gemeinsamer `DataUpdateCoordinator` liest über die HTTP-Sitzung von Home Assistant alle fünf Sekunden einen Datensatz für alle Sensoren. Bei der Einrichtung findet vorab eine einmalige Prüfung statt. Nach dem Entladen endet die regelmäßige Abfrage. Die Integration benötigt keine zusätzlichen Python-Pakete.
+Ein gemeinsamer `DataUpdateCoordinator` versorgt alle Sensoren eines Lesekopfs. Normalerweise liest er pro Intervall ein Messpaket. Das Intervall lässt sich zwischen 1 und 3.600 Sekunden einstellen. Die Voreinstellung beträgt 5 Sekunden. Ein Abruf braucht höchstens drei Sekunden je HTTP-Anfrage. Bleibt ein Abruf länger beschäftigt, ist das Intervall keine garantierte Echtzeitfrequenz.
 
-Der Client ruft ausschließlich `POST /rpc` auf der eingegebenen privaten IPv4-Adresse auf. Er folgt keinen Weiterleitungen, setzt eine Zeitgrenze von drei Sekunden und verwirft Antworten über 2.048 Byte. Protokollgrundlage ist der [Hinweis von Michael Beyhs im EVCC-Projekt](https://github.com/evcc-io/evcc/issues/37009). Version 1.0.0 unterstützt gezielt die beobachtete JSON-RPC-Methode `getConfig` mit dem Schlüssel `tnerruc`.
+Der Client nutzt die HTTP-Sitzung von Home Assistant und ausschließlich `POST /rpc` auf einer privaten IPv4-Adresse an Port 80. Er ruft nur `getConfig` auf und folgt keinen Weiterleitungen. Die unverschlüsselte lokale Schnittstelle erfordert ein vertrauenswürdiges Netz. Das Projekt ist unabhängig von Powerfox und EVCC. Die Protokollbeschreibung stammt aus [Michael Beyhs’ EVCC-Hinweis](https://github.com/evcc-io/evcc/issues/37009) und [seiner Dokumentation](https://github.com/michaelbeyhs/poweropti-local).
 
-Die Integration erwartet acht durch Leerraum getrennte Ganzzahlen im Base64-kodierten Ergebnis. Die Positionen beginnen bei 1.
+## Messformate
 
-| Position | Auswertung |
+Die bevorzugte Antwort auf `atad_tsetal` enthält Base64-kodierte JSON-Datensätze. Die gesamte Antwort ist auf 16 KiB begrenzt. Für jedes unterstützte Register zählt der neueste Zeitstempel. Gleichzeitige widersprüchliche Werte, unbekannte Skalierung und fehlende Pflichtwerte lösen die Ersatzabfrage aus. Das alternative Paket `tnerruc` liefert acht ganze Zahlen, hier ab Position 1 gezählt. Seine Antwort ist auf 2 KiB begrenzt.
+
+| Größe | OBIS | Position im Kompaktformat | Verarbeitung |
+| --- | --- | --- | --- |
+| Netzleistung | 16.7.0 | 3 | Vorzeichenbehaftete Watt. Nur 1.7.0 allein genügt nicht für die Einspeiserichtung. |
+| Netzbezug | 1.8.0 | 4 | Wh in kWh umrechnen |
+| Einspeisung | 2.8.0 | 7 | Wh in kWh umrechnen |
+| Bezug Tarif 1 | 1.8.1 | 5 | Optional, Wh in kWh |
+| Bezug Tarif 2 | 1.8.2 | 6 | Optional, Wh in kWh |
+
+Im Kompaktformat muss Position 1 null sein. Position 2 liefert die Unix-Zeit, Position 8 wird nur auf gültiges Zahlenformat geprüft. Die kompakte Zuordnung der drei Hauptwerte wurde bereits an einem Referenzgerät beobachtet. Andere Firmwarestände und Modellvarianten können abweichen.
+
+Jeder verwendete Zeitstempel darf höchstens 30 Sekunden zurück und 5 Sekunden voraus liegen. Unveränderte Zählerstände mit aktueller Zeit sind gültig. Bei ungültigen oder unvollständigen OBIS-Daten wird das gesamte Paket durch eine separat geprüfte Kompaktmessung ersetzt. Nach erfolgreicher Ersatzabfrage pausiert die OBIS-Abfrage fünf Minuten. Bei Ausfall des Ersatzformats ist der nächste Zyklus wieder für OBIS offen. Bei Transportfehlern wartet die Integration auf den nächsten Zyklus. Sie setzt einen Messfehler nie mit 0 W oder 0 kWh gleich.
+
+## Identität und Diagnose
+
+Home Assistant kann einen über mDNS angekündigten HTTP-Dienst mit Namen `powerfox*` erkennen. Für die Erkennung sind eine private IPv4-Adresse, Port 80, gültige Messdaten und eine als MAC-Adresse lesbare `box_id` erforderlich. Die Einrichtung erfolgt nach Bestätigung. Der manuelle Dialog unterstützt auch Geräte ohne verwertbare Kennung. Bei einem Update wird eine bisher fehlende Kennung an den vorhandenen Eintrag gebunden, sobald eine gültige Messung und Kennung vorliegen.
+
+Die Gerätekennung identifiziert den Lesekopf und dient der Zuordnung, nicht der Authentifizierung. Die Geräte- und Sensor-IDs in Home Assistant basieren unverändert auf der Eintrags-ID. Für einen IP-Wechsel dient **Neu konfigurieren**. Für einen anderen Stromzähler sollte ein eigener Eintrag angelegt werden.
+
+Beim Laden, nach einem Fehler und sonst beim ersten Abruf nach mindestens 60 Sekunden prüft die Integration `box_id` und liest `wifi_rssi`. Ein Wechsel zwischen zwei Prüfungen kann zunächst unbemerkt bleiben. Fehlende WLAN-Daten sperren nur das WLAN-Signal. Die Firmwareversion wird mangels verifizierter lokaler Abfrage nicht angezeigt.
+
+| Status Datenqualität | Auswirkung |
 | --- | --- |
-| 1 | Nur der beobachtete Wert 0 wird akzeptiert. |
-| 2 | Unix-Zeit in Sekunden, höchstens 30 Sekunden alt und höchstens 5 Sekunden voraus |
-| 3 | Vorzeichenbehaftete Leistung in Watt |
-| 4 | Netzbezug in Wh, für Home Assistant durch 1.000 geteilt |
-| 7 | Einspeisung in Wh, für Home Assistant durch 1.000 geteilt |
-| 5, 6 und 8 | Formatprüfung ohne inhaltliche Zuordnung |
+| `obis` oder `compact` | Gültiges Messpaket aus dem jeweiligen Format |
+| `offline`, `invalid`, `stale` | Verbindung, Messformat oder Zeitstempel fehlerhaft |
+| `identity` | Bereits zugeordnete Kennung fehlt, weicht ab oder wird schon verwendet |
+| `decreased` | Gesamtbezug oder Einspeisung ist zurückgegangen |
+| `tariff` | Nur der betroffene Tarifzähler ist zurückgegangen und wird ausgeblendet |
 
-Die Zuordnung der Register wurde am Referenzgerät anhand der Zählerstände überprüft. Die Bedeutung zusätzlicher Felder und die Kompatibilität anderer Firmwarestände sind offen. Die Integration versucht keine alternativen Endpunkte.
-
-## Fehlerbehandlung
-
-Wenn eine aktive Abfrage scheitert, setzt Home Assistant die drei Sensoren auf **nicht verfügbar**. Der letzte gültige Stand dient weiter zur Prüfung des nächsten Pakets. Der erste fehlerfreie Abruf stellt die Verfügbarkeit wieder her. Beim Start einer bereits konfigurierten Integration übernimmt Home Assistant die Wiederholungsversuche.
-
-Die Prüfung auf fallende Energiezähler gilt während der Laufzeit des jeweiligen Koordinators. Beim Neuladen oder Neustart dient die erste gültige Messung als neue Referenz. Ein echter Zählerwechsel erfordert deshalb einen neuen Eintrag, damit keine unterschiedlichen Zählerhistorien vermischt werden. Ein anfänglicher Einspeisestand von 0 kWh ist zulässig.
-
-Die beiden Zähler melden `energy` und `total_increasing`, die Netzleistung meldet `power` und `measurement`. Die Statistik hängt zusätzlich von der Recorder-Konfiguration ab. Der Dauerbetrieb bei gesperrtem Internetzugang ist geräteabhängig. Diese Integration ändert weder Firmware noch Firewall.
+Im laufenden Betrieb bleiben die Hauptsensoren bei einem Fehler bis zum nächsten gültigen Paket ohne Wert. Der Status meldet die Störung. Schlägt bereits die erste Abfrage beim Start fehl, übernimmt Home Assistant die Wiederholungen. Die Prüfung auf Zählerrückgänge gilt während der Laufzeit des Koordinators. Ein Neuladen, auch nach einer Optionsänderung, setzt die Vergleichsbasis zurück.
 
 ## Automatisierte Tests
 
-Aus dem entpackten Hauptverzeichnis in einer eigenen Python-Umgebung ausführen. Für Core 2026.12.2 wurde Python 3.14.11 verwendet, für Core 2026.2.3 Python 3.13.11.
+Führe in einer eigenen Python-Umgebung aus dem Projektverzeichnis diese Befehle aus.
 
 ```sh
 python -m pip install homeassistant==2026.12.2
 python -m unittest discover -s tests -v
 ```
 
-Der lokale HTTP-Testserver liefert ausschließlich synthetische Antworten über Loopback. Die Tests laden die Integration über Home Assistant Core mit temporärer Konfiguration. Sie prüfen den Dialog, die Geräte- und Entitätsregistrierung, den periodischen Abruf, IP-Wechsel, zwei Geräte, Formatfehler, Zeitfehler, Rücksprünge und die Erholung nach einer Störung. Die allgemeine Warnung von Home Assistant für selbst installierte Integrationen ist zu erwarten.
+Die Tests verwenden Home Assistant Core 2026.2.3 mit Python 3.13 und Core 2026.12.2 mit Python 3.14. Ein lokaler Testserver liefert synthetische Antworten. Getestet werden unter anderem die Erkennungsdaten im Einrichtungsdialog, die Bestätigung, die Geräte- und Entitätsregistrierung, das Ändern der IP-Adresse und des Intervalls, beide Messformate und deren Wechsel, Zeitfehler, Zählerrückgänge und Wiederverbindung.
 
-Ein Test mit einem simulierten Zähler kann die konkrete Modell- und Firmwareprüfung, einen Langzeittest am Gerät oder die Prüfung der Energiebilanz vor Ort nicht ersetzen.
+Diese Tests prüfen weder echte Multicast-Pakete im Heimnetz noch eine HACS-Installation oder die Kompatibilität aller Leseköpfe. Vor der Umstellung des Energiedashboards die Werte am Gerät verifizieren.

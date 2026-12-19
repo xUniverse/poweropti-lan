@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.1.0 · 19.12.2026
+
+- OBIS-Auswertung mit geprüfter Ersatzabfrage im bisherigen Kompaktformat.
+- Bestätigte Erkennung über mDNS und Gerätezuordnung über `box_id`, sofern verfügbar. Die bisherigen drei Sensor-IDs bleiben bei einem Update erhalten.
+- Abfrageintervall pro Gerät von 1 bis 3.600 Sekunden, standardmäßig 5 Sekunden.
+- Diagnose für Datenqualität und WLAN. Letzte Messung und zwei Tarifzähler lassen sich einzeln aktivieren.
+- Zusätzliche Tests für Geräteerkennung, Zuordnung, Register, Formatwechsel und Ausfälle.
+
 ## 1.0.0 · 19.12.2026
 
 Erste eigenständige Version der Integration PowerOpti LAN.

@@ -150,6 +150,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
     async def test_setup_readings_and_duplicate(self):
         entry = await self.add()
         self.assertEqual(entry.data, {"host": HOST})
+        self.assertEqual(entry.title, f"Powerfox LAN ({HOST})")
         devices = dr.async_entries_for_config_entry(
             dr.async_get(self.hass), entry.entry_id
         )
@@ -157,7 +158,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         self.assertEqual(len(self.identities(entry)), 8)
         s = self.values()
         self.assertEqual(len(s), 5)
-        p = s["sensor.poweropti_lan_netzleistung"]
+        p = s["sensor.powerfox_lan_netzleistung"]
         self.assertEqual(p.state, "-241")
         self.assertEqual(p.attributes["unit_of_measurement"], "W")
         self.assertEqual(p.attributes["state_class"], "measurement")
@@ -165,7 +166,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
             ("netzbezug", "bezug_kwh", 1234.567),
             ("einspeisung", "einspeisung_kwh", 11.234),
         ]:
-            v = s[f"sensor.poweropti_lan_{key}"]
+            v = s[f"sensor.powerfox_lan_{key}"]
             self.assertEqual(float(v.state), expected)
             self.assertEqual(p.attributes[attr], expected)
             self.assertEqual(v.attributes["unit_of_measurement"], "kWh")
@@ -244,14 +245,14 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
             await coordinator.async_refresh()
             self.assertTrue(coordinator.last_update_success)
             self.assertEqual(
-                self.values()["sensor.poweropti_lan_netzleistung"].state, "-241"
+                self.values()["sensor.powerfox_lan_netzleistung"].state, "-241"
             )
         self.meter.watts = 0
         self.meter.imported += 1
         await coordinator.async_refresh()
-        self.assertEqual(self.values()["sensor.poweropti_lan_netzleistung"].state, "0")
+        self.assertEqual(self.values()["sensor.powerfox_lan_netzleistung"].state, "0")
         self.assertEqual(
-            self.values()["sensor.poweropti_lan_netzbezug"].state, "1234.568"
+            self.values()["sensor.powerfox_lan_netzbezug"].state, "1234.568"
         )
 
     async def test_reconfigure_and_unload(self):
@@ -292,15 +293,15 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         self.meter.imported += 5
         started = time.monotonic()
         async with asyncio.timeout(9):
-            while self.values()["sensor.poweropti_lan_netzleistung"].state != "753":
+            while self.values()["sensor.powerfox_lan_netzleistung"].state != "753":
                 await asyncio.sleep(0.1)
         self.assertEqual(len(self.meter.calls), initial + 1)
         self.assertGreaterEqual(time.monotonic() - started, 3.8)
         self.assertEqual(
-            self.values()["sensor.poweropti_lan_netzbezug"].state, "1234.572"
+            self.values()["sensor.powerfox_lan_netzbezug"].state, "1234.572"
         )
         self.assertEqual(
-            self.values()["sensor.poweropti_lan_einspeisung"].state, "11.234"
+            self.values()["sensor.powerfox_lan_einspeisung"].state, "11.234"
         )
         await self.hass.config_entries.async_unload(entry.entry_id)
         calls = len(self.meter.calls)
@@ -426,7 +427,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         self.assertEqual(c.status, "tariff")
         self.assertIsNone(c.data.t1_wh)
         self.assertEqual(
-            self.values()["sensor.poweropti_lan_netzbezug"].state, "1234.577"
+            self.values()["sensor.powerfox_lan_netzbezug"].state, "1234.577"
         )
         self.meter.obis = True
         before = len(self.meter.calls)
@@ -465,7 +466,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
             ["atad_tsetal", "tnerruc"],
         )
         self.assertEqual(
-            self.values()["sensor.poweropti_lan_netzleistung"].state, "unavailable"
+            self.values()["sensor.powerfox_lan_netzleistung"].state, "unavailable"
         )
         self.meter.age = 0
         await entry.runtime_data.async_refresh()
@@ -500,3 +501,31 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         self.meter.box = "020000000001"
         await coordinator.async_refresh()
         self.assertTrue(coordinator.last_update_success)
+
+    async def test_upgrade_renames_only_generated_titles(self):
+        """Simulate the previous name at registration, then reload the same entry."""
+        with (
+            patch(f"custom_components.{DOMAIN}.config_flow.NAME", "PowerOpti LAN"),
+            patch(f"custom_components.{DOMAIN}.sensor.NAME", "PowerOpti LAN"),
+            patch(f"custom_components.{DOMAIN}.NAME", "PowerOpti LAN"),
+        ):
+            entry = await self.add()
+        old_ids = self.identities(entry)
+        self.assertEqual(entry.title, f"PowerOpti LAN ({HOST})")
+        self.assertIn("sensor.poweropti_lan_netzleistung", old_ids.values())
+        self.assertTrue(await self.hass.config_entries.async_reload(entry.entry_id))
+        await self.hass.async_block_till_done()
+        self.assertEqual(entry.title, f"Powerfox LAN ({HOST})")
+        self.assertEqual(self.identities(entry), old_ids)
+        self.assertEqual(
+            self.values()["sensor.poweropti_lan_netzleistung"].state, "-241"
+        )
+        devices = dr.async_entries_for_config_entry(
+            dr.async_get(self.hass), entry.entry_id
+        )
+        self.assertEqual([device.name for device in devices], ["Powerfox LAN"])
+        self.hass.config_entries.async_update_entry(entry, title="Zähler Garage")
+        self.assertTrue(await self.hass.config_entries.async_reload(entry.entry_id))
+        await self.hass.async_block_till_done()
+        self.assertEqual(entry.title, "Zähler Garage")
+        self.assertEqual(self.identities(entry), old_ids)

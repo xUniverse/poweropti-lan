@@ -15,18 +15,27 @@
         "data": {
           "host": "IP-Adresse"
         }
+      },
+      "zeroconf_confirm": {
+        "title": "PowerOpti gefunden",
+        "description": "PowerOpti unter {host} einrichten?"
       }
     },
     "error": {
       "invalid_host": "Gib eine private IPv4-Adresse ohne http://, Port oder Pfad ein.",
       "cannot_connect": "PowerOpti nicht erreichbar. Prüfe IP-Adresse, WLAN und den Zugriff von Home Assistant auf TCP-Port 80.",
       "invalid_time": "Der Zeitstempel ist veraltet oder liegt in der Zukunft. Prüfe die Uhrzeiten und versuche es nach dem Gerätestart erneut.",
-      "unsupported": "Die Antwort enthält keine unterstützten PowerOpti-Messwerte. Prüfe das Gerät und die Firmware."
+      "unsupported": "Die Antwort enthält keine unterstützten PowerOpti-Messwerte. Prüfe das Gerät und die Firmware.",
+      "wrong_device": "Die Gerätekennung stimmt nicht mit dem gespeicherten PowerOpti überein."
     },
     "abort": {
-      "already_configured": "Diese IP-Adresse ist bereits eingerichtet.",
-      "reconfigure_successful": "Die IP-Adresse wurde aktualisiert."
-    }
+      "already_configured": "Diese Adresse oder dieser PowerOpti ist bereits eingerichtet.",
+      "reconfigure_successful": "Die IP-Adresse wurde aktualisiert.",
+      "cannot_connect": "PowerOpti nicht erreichbar. Prüfe IP-Adresse, WLAN und den Zugriff von Home Assistant auf TCP-Port 80.",
+      "unsupported": "Die Antwort enthält keine unterstützten PowerOpti-Messwerte. Prüfe das Gerät und die Firmware.",
+      "wrong_device": "Die Gerätekennung stimmt nicht mit dem gespeicherten PowerOpti überein."
+    },
+    "flow_title": "PowerOpti LAN ({host})"
   },
   "entity": {
     "sensor": {
@@ -38,7 +47,46 @@
       },
       "export_energy": {
         "name": "Einspeisung"
+      },
+      "tariff_1": {
+        "name": "Netzbezug Tarif 1"
+      },
+      "tariff_2": {
+        "name": "Netzbezug Tarif 2"
+      },
+      "signal": {
+        "name": "WLAN-Signal"
+      },
+      "quality": {
+        "name": "Datenqualität",
+        "state": {
+          "obis": "Gültig (OBIS)",
+          "compact": "Gültig (Kompaktformat)",
+          "stale": "Zeitstempel ungültig",
+          "offline": "Verbindung fehlgeschlagen",
+          "invalid": "Ungültige Messwerte",
+          "decreased": "Zählerrückgang",
+          "identity": "Gerätekennung fehlt oder weicht ab",
+          "tariff": "Tarifzähler zurückgegangen"
+        }
+      },
+      "last_reading": {
+        "name": "Letzte Messung"
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Aktualisierung",
+        "description": "Wähle 1 bis 3600 ganze Sekunden. Standard sind 5 Sekunden.",
+        "data": {
+          "scan_interval": "Abfrageintervall"
+        }
+      }
+    },
+    "error": {
+      "invalid_interval": "Gib ganze Sekunden zwischen 1 und 3600 ein."
     }
   }
 }

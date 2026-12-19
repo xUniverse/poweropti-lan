@@ -15,18 +15,27 @@
         "data": {
           "host": "IP address"
         }
+      },
+      "zeroconf_confirm": {
+        "title": "PowerOpti found",
+        "description": "Set up the PowerOpti at {host}?"
       }
     },
     "error": {
       "invalid_host": "Enter a private IPv4 address without http://, port or path.",
       "cannot_connect": "Cannot reach the PowerOpti. Check the IP address, Wi-Fi and access from Home Assistant to TCP port 80.",
       "invalid_time": "The timestamp is stale or in the future. Check the clocks and retry after the device has finished starting.",
-      "unsupported": "The device did not return supported PowerOpti readings. Check the device and firmware."
+      "unsupported": "The device did not return supported PowerOpti readings. Check the device and firmware.",
+      "wrong_device": "This address does not match the saved PowerOpti ID."
     },
     "abort": {
-      "already_configured": "This IP address is already configured.",
-      "reconfigure_successful": "The IP address has been updated."
-    }
+      "already_configured": "This address or PowerOpti is already configured.",
+      "reconfigure_successful": "The IP address has been updated.",
+      "cannot_connect": "Cannot reach the PowerOpti. Check the IP address, Wi-Fi and access from Home Assistant to TCP port 80.",
+      "unsupported": "The device did not return supported PowerOpti readings. Check the device and firmware.",
+      "wrong_device": "This address does not match the saved PowerOpti ID."
+    },
+    "flow_title": "PowerOpti LAN ({host})"
   },
   "entity": {
     "sensor": {
@@ -38,7 +47,46 @@
       },
       "export_energy": {
         "name": "Grid export"
+      },
+      "tariff_1": {
+        "name": "Grid import tariff 1"
+      },
+      "tariff_2": {
+        "name": "Grid import tariff 2"
+      },
+      "signal": {
+        "name": "Wi-Fi signal"
+      },
+      "quality": {
+        "name": "Data quality",
+        "state": {
+          "obis": "Valid (OBIS)",
+          "compact": "Valid (compact)",
+          "stale": "Invalid timestamp",
+          "offline": "Connection failed",
+          "invalid": "Invalid measurements",
+          "decreased": "Counter decreased",
+          "identity": "Device ID mismatch or missing",
+          "tariff": "Tariff counter decreased"
+        }
+      },
+      "last_reading": {
+        "name": "Last reading"
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Update interval",
+        "description": "Choose 1 to 3600 whole seconds. Default is 5 seconds.",
+        "data": {
+          "scan_interval": "Polling interval"
+        }
+      }
+    },
+    "error": {
+      "invalid_interval": "Enter whole seconds between 1 and 3600."
     }
   }
 }

@@ -2,11 +2,17 @@
 
 # PowerOpti LAN
 
-**Home Assistant · Version 1.0.0 · Deutsch und Englisch**
+**Home Assistant · Version 1.1.0 · Deutsch und Englisch**
 
-Trage die lokale IP-Adresse deines PowerOpti ein. Home Assistant legt ein Gerät mit drei Sensoren an. Alle fünf Sekunden liest die Integration mit einer einzigen Anfrage die Momentanleistung und beide Zählerstände. Du brauchst weder ein Powerfox-Konto noch einen API-Schlüssel für diese Abfrage.
+Bestätige deinen automatisch erkannten PowerOpti oder gib seine lokale IP-Adresse ein. Home Assistant zeigt Netzleistung, Bezug und Einspeisung in einem Gerät. Alle Messwerte kommen aus dem lokalen Netz. Die Integration benötigt weder Powerfox-Konto noch API-Schlüssel, MQTT oder YAML.
 
 [English guide](docs/EN.md) · [Technische Hinweise und Tests](docs/TECHNIK.md) · [Änderungen](CHANGELOG.md)
+
+## Update von 1.0.0
+
+Aktualisiere den bestehenden Eintrag über HACS oder ersetze den Ordner `custom_components/poweropti_lan` und starte Home Assistant neu. **Behalte den bisherigen Integrationseintrag.** Die drei bisherigen Sensoren verwenden weiterhin ihre bisherigen eindeutigen IDs. Prüfe vor dem Update die IP-Zuordnung, da die Integration den Lesekopf bei der ersten erfolgreichen Abfrage anhand seiner Gerätekennung zuordnet, sofern verfügbar.
+
+Bereits vorhandene YAML-Sensoren, Powerfox-Cloud-Sensoren oder andere Integrationen bleiben separat. Es gibt keine automatische Übernahme ihrer Statistik.
 
 ## Installation
 
@@ -25,18 +31,23 @@ Trage die lokale IP-Adresse deines PowerOpti ein. Home Assistant legt ein Gerät
 
 ## Einrichtung
 
-1. Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen**.
-2. Suche nach **PowerOpti LAN**. Gib die private IPv4-Adresse ein, zum Beispiel `192.168.1.50`. Bestätige die Eingabe.
-
-Home Assistant prüft vor dem Speichern, ob das Gerät ein unterstütztes Messpaket liefert. Danach findest du die drei Sensoren direkt am Gerät. Es sind keine YAML-Einträge, Helfer, MQTT-Themen oder zusätzlichen Apps erforderlich.
+1. Öffne **Einstellungen → Geräte & Dienste**. Wenn Home Assistant den PowerOpti über mDNS findet, prüfe die vorgeschlagene Adresse und bestätige die Einrichtung.
+2. Fehlt der Vorschlag, wähle **Integration hinzufügen → PowerOpti LAN**. Gib die private IPv4-Adresse ein, zum Beispiel `192.168.1.50`. Diese Variante funktioniert auch über getrennte Netze, sofern die HTTP-Verbindung erlaubt ist.
+3. Unter **Konfigurieren** kannst du das Abfrageintervall pro Gerät auf 1 bis 3.600 ganze Sekunden setzen. Standard sind 5 Sekunden. Häufigere Abfragen erzeugen mehr Netzwerkverkehr und liefern nur dann neue Werte, wenn der Zähler sie bereitstellt.
 
 ## Messwerte
 
-| Sensor | Einheit | Bedeutung |
-| --- | --- | --- |
-| Netzleistung | W | Positiv bei Bezug, negativ bei Einspeisung. 0 W ist ein gültiger Wert. |
-| Netzbezug | kWh | Fortlaufender Zählerstand für die aus dem Netz bezogene Energie |
-| Einspeisung | kWh | Fortlaufender Zählerstand für die ins Netz abgegebene Energie |
+| Sensor | Einheit | Standard | Bedeutung |
+| --- | --- | --- | --- |
+| Netzleistung | W | Aktiv | Positiv bei Bezug, negativ bei Einspeisung. 0 W ist gültig. |
+| Netzbezug | kWh | Aktiv | Bezug insgesamt (1.8.0) |
+| Einspeisung | kWh | Aktiv | Ins Netz abgegebene Energie (2.8.0) |
+| Datenqualität | Status | Aktiv | Messformat oder Ursache einer Störung |
+| WLAN-Signal | dBm | Aktiv | Empfang des PowerOpti, falls unterstützt |
+| Netzbezug Tarif 1 und 2 | kWh | Optional, zwei Sensoren | Teilzähler 1.8.1 und 1.8.2, sofern geliefert |
+| Letzte Messung | Zeit | Optional | Gerätezeit der letzten Leistungsmessung |
+
+Optionale Sensoren kannst du am Gerät unter **Entitäten** aktivieren. Der Zeitstempel ändert sich häufig und kann viele Recorder-Einträge erzeugen. Bei einem Eintarifzähler bleiben die Tarifwerte möglicherweise bei null oder sind nicht verfügbar. Verwende für die Gesamtbilanz nur den Gesamtbezug oder die passenden Teilzähler. Die Summe beider Varianten würde den Bezug doppelt zählen.
 
 Die Energiezähler haben eine Auflösung von 0,001 kWh. Beide Zählerstände stehen zusätzlich als Attribute `bezug_kwh` und `einspeisung_kwh` an der Netzleistung zur Verfügung.
 
@@ -51,7 +62,7 @@ Die Integration lässt deine bestehenden Datenquellen und Preise unverändert. H
 - Die Integration nutzt einen inoffiziellen lokalen Lesezugriff für PowerOpti-Stromzähler. Ein funktionierendes Antwortformat wurde an einem realen Gerät beobachtet. Andere Firmwarestände und Zählertypen können abweichen. Es gibt keine Garantie für alle Modelle.
 - Der Dialog akzeptiert private IPv4-Adressen aus den Bereichen 10.x.x.x, 172.16.x.x bis 172.31.x.x und 192.168.x.x. Home Assistant muss den PowerOpti im lokalen Netz über TCP-Port 80 erreichen. Gib die Adresse ohne `http://`, Port oder Pfad ein.
 - Die Abfrage läuft über unverschlüsseltes HTTP im eigenen Netz. Gib diesen Port nicht im Internet frei. Die Integration selbst kontaktiert weder den Hersteller noch einen anderen Cloud-Dienst. Das Gerät kann unabhängig davon eigene Verbindungen aufbauen.
-- Die Geräteuhr muss stimmen. Ob ein PowerOpti nach einem Neustart ohne Internet seine Zeit synchronisieren kann, hängt von seiner Firmware und der Netzkonfiguration ab.
+- Die Geräteuhr muss stimmen. Die Integration kann den Lesekopf nur dann automatisch erkennen, wenn seine mDNS-Ankündigung das Home-Assistant-Netz erreicht und eine gültige Gerätekennung vorliegt. Ob ein PowerOpti nach einem Neustart ohne Internet seine Zeit synchronisieren kann, hängt von seiner Firmware und der Netzkonfiguration ab.
 - Die Software wurde mit Home Assistant Core 2026.2.3 und 2026.12.2 in getrennten Testumgebungen geprüft. Für die automatisierten Tests antwortet ein simuliertes Gerät.
 
 ## Probleme beheben
@@ -64,8 +75,12 @@ Die Integration lässt deine bestehenden Datenquellen und Preise unverändert. H
 | Zeitstempel ungültig | Prüfe die Systemzeit und warte nach dem Einschalten auf die Zeitsynchronisation des Geräts. |
 | Messwerte vorübergehend nicht verfügbar | Die Integration versucht es automatisch erneut. Prüfe bei anhaltenden Fehlern die Protokolle von Home Assistant. |
 | IP-Adresse geändert | Wähle am bestehenden Integrationseintrag **Neu konfigurieren**. Verwende diese Option für denselben Zähler. Eine reservierte DHCP-Adresse vermeidet häufige Änderungen. |
+| Datenqualität meldet Kompaktformat | Gültige alternative Messung. Nach fünf Minuten versucht die Integration erneut das OBIS-Format. |
+| Gerätekennung fehlt oder weicht ab | Prüfe die DHCP-Zuordnung. Bei gespeicherter Kennung verwirft die Integration Messungen, wenn die Prüfung fehlschlägt. |
+| Zählerrückgang | Vergleiche die Stände am Stromzähler. Der Schutz für Gesamtzähler gilt bis zum Neuladen oder Neustart. |
+| Tarifzähler zurückgegangen | Nur der betroffene Tarif ist gesperrt. Die Gesamtwerte bleiben nutzbar. |
 
-Der Zähler sendet in diesem Messpaket keine verifizierbare Seriennummer. Prüfe die Gerätezuordnung bei Adressänderungen. Für einen anderen physischen Zähler erstelle einen eigenen Integrationseintrag. Mehrere PowerOptis lassen sich einzeln einrichten und in Home Assistant umbenennen.
+Die Gerätekennung gehört zum PowerOpti-Lesekopf. Ein Wechsel des physischen Stromzählers bei gleichem Lesekopf ist damit nicht automatisch erkennbar. Für einen anderen physischen Zähler erstelle einen eigenen Integrationseintrag. Mehrere PowerOptis lassen sich einzeln einrichten und in Home Assistant umbenennen.
 
 ## Entfernen
 
@@ -73,4 +88,4 @@ Entferne zuerst bei Bedarf Verweise im Energiedashboard und in eigenen Automatio
 
 ## Hintergrund
 
-PowerOpti LAN ist ein eigenständiges Community-Projekt. Die [Beschreibung des lokalen Messzugriffs im EVCC-Issue 37009](https://github.com/evcc-io/evcc/issues/37009) geht auf Michael Beyhs zurück. Die Integration hat keine Abhängigkeit von EVCC. Die technische Dokumentation erläutert das unterstützte Format und die Grenzen der Messprüfung.
+PowerOpti LAN ist ein eigenständiges Community-Projekt. Die [Beschreibung des lokalen Messzugriffs im EVCC-Issue 37009](https://github.com/evcc-io/evcc/issues/37009) geht auf Michael Beyhs zurück. Danke auch für seine [Dokumentation der lokalen Schnittstelle und der OBIS-Felder](https://github.com/michaelbeyhs/poweropti-local). Beide Integrationen sind eigenständig. PowerOpti LAN hat keine Abhängigkeit von EVCC. Die technische Dokumentation erläutert das unterstützte Format und die Grenzen der Messprüfung.

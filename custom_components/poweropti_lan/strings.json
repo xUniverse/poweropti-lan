@@ -81,12 +81,16 @@
         "title": "Update interval",
         "description": "Choose 1 to 3600 whole seconds. Default is 5 seconds.",
         "data": {
-          "scan_interval": "Polling interval"
+          "scan_interval": "Polling interval",
+          "migrate_ids": "Rename legacy default IDs once (check statistics and references first)"
         }
       }
     },
     "error": {
       "invalid_interval": "Enter whole seconds between 1 and 3600."
+    },
+    "abort": {
+      "target_taken": "Target ID in use. Check the entity registry."
     }
   }
 }

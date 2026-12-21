@@ -81,12 +81,16 @@
         "title": "Aktualisierung",
         "description": "Wähle 1 bis 3600 ganze Sekunden. Standard sind 5 Sekunden.",
         "data": {
-          "scan_interval": "Abfrageintervall"
+          "scan_interval": "Abfrageintervall",
+          "migrate_ids": "Alte Standard-IDs einmalig umbenennen (vorher Statistik und Verweise prüfen)"
         }
       }
     },
     "error": {
       "invalid_interval": "Gib ganze Sekunden zwischen 1 und 3600 ein."
+    },
+    "abort": {
+      "target_taken": "Ziel-ID belegt. Bitte Entitätsregister prüfen."
     }
   }
 }

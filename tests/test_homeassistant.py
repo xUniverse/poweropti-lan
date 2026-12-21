@@ -529,3 +529,29 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         await self.hass.async_block_till_done()
         self.assertEqual(entry.title, "Zähler Garage")
         self.assertEqual(self.identities(entry), old_ids)
+
+    async def test_optional_migration_and_collision(self):
+        with patch(f"custom_components.{DOMAIN}.sensor.NAME", "PowerOpti LAN"):
+            entry = await self.add()
+        reg = er.async_get(self.hass)
+        before = self.identities(entry)
+        reg.async_update_entity("sensor.poweropti_lan_netzbezug", new_entity_id="sensor.mein_bezug")
+        blocked = "sensor.powerfox_lan_einspeisung"
+        self.hass.states.async_set(blocked, "0")
+        manager = self.hass.config_entries.options
+
+        async def run():
+            form = await manager.async_init(entry.entry_id)
+            return await manager.async_configure(form["flow_id"], {"scan_interval": 5, "migrate_ids": True})
+
+        self.assertEqual((await run())["reason"], "target_taken")
+        self.assertIsNotNone(reg.async_get("sensor.poweropti_lan_netzleistung"))
+        self.hass.states.async_remove(blocked)
+        self.assertEqual((await run())["type"], "create_entry")
+        await self.hass.async_block_till_done()
+        after = self.identities(entry)
+        self.assertEqual(before.keys(), after.keys())
+        for uid, old in before.items():
+            expected = "sensor.mein_bezug" if uid.endswith("_import_energy") else old.replace("poweropti_", "powerfox_")
+            self.assertEqual(after[uid], expected)
+        self.assertNotIn("migrate_ids", entry.options)

@@ -21,6 +21,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .identity import NAMES
 from .const import DOMAIN, NAME
 from .coordinator import PowerOptiCoordinator, PowerOptiEntry
 
@@ -134,6 +135,12 @@ class MeterSensor(CoordinatorEntity[PowerOptiCoordinator], SensorEntity):
     """A read-only register with a stable identity across IP changes."""
 
     _attr_has_entity_name = True
+
+    @property
+    def suggested_object_id(self) -> str:
+        """Keep the same suffix independently of display language."""
+        return NAMES[self.entity_description.key]
+
     entity_description: MeterSensorDescription
 
     def __init__(

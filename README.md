@@ -2,7 +2,7 @@
 
 # Powerfox LAN
 
-**Home Assistant · Version 1.1.1 · Deutsch und Englisch**
+**Home Assistant · Version 2.0.0 · Deutsch und Englisch**
 
 Bestätige deinen automatisch erkannten PowerOpti oder gib seine lokale IP-Adresse ein. Home Assistant zeigt Netzleistung, Bezug und Einspeisung in einem Gerät. Alle Messwerte kommen aus dem lokalen Netz. Die Integration benötigt weder Powerfox-Konto noch API-Schlüssel, MQTT oder YAML.
 
@@ -10,7 +10,7 @@ Bestätige deinen automatisch erkannten PowerOpti oder gib seine lokale IP-Adres
 
 ## Update von PowerOpti LAN
 
-Seit Version 1.1.1 heißt die Integration **Powerfox LAN**. Das GitHub-Repository und die interne Kennung `poweropti_lan` bleiben gleich. Es genügt, die bestehende Installation zu aktualisieren. Neue Entitäten können den Präfix `sensor.powerfox_lan_` erhalten. Bereits registrierte Entitäten behalten ihre IDs.
+Bei der Ersteinrichtung lautet das Präfix standardmäßig `sensor.powerfox_lan_`. Bereits registrierte IDs bleiben erhalten. [Optionale Migration und Statistikprüfung](docs/MIGRATION.md) · [Herstellerhinweise](DISCLAIMER.md) · [Lizenz und Bildrechte](NOTICE)
 
 Aktualisiere den bestehenden Eintrag über HACS oder ersetze den Ordner `custom_components/poweropti_lan` und starte Home Assistant neu. **Behalte den bisherigen Integrationseintrag.** Prüfe beim Wechsel von 1.0.0 die IP-Zuordnung. Ab 1.1.0 ordnet die Integration den Lesekopf nach der ersten erfolgreichen Abfrage anhand seiner Gerätekennung zu, sofern verfügbar.
 

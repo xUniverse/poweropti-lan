@@ -1,4 +1,4 @@
-# Powerfox LAN · 1.1.1
+# Powerfox LAN · 2.0.0
 
 A community integration for compatible PowerOpti electricity meters. The sensors share a local measurement, normally every five seconds. The reader ID and Wi-Fi level are checked separately about once a minute at the default interval. The request works without an API key, user account, MQTT broker or YAML configuration.
 
@@ -6,7 +6,7 @@ A community integration for compatible PowerOpti electricity meters. The sensors
 
 ## Upgrade from PowerOpti LAN
 
-Version 1.1.1 introduces the name **Powerfox LAN**. The repository URL and the internal domain `poweropti_lan` stay the same. Keep the existing entry to preserve registered entity IDs and custom titles.
+New sensors use powerfox_lan with stable German suffixes. Existing IDs stay unchanged unless you select the one-time migration in Options. Back up the database, check for conflicting historical statistics and review dashboard links first. Custom IDs require manual migration. See [NOTICE](../NOTICE) for asset restrictions.
 
 Check that the configured address still belongs to the correct reader. Upgrade the existing installation and restart Home Assistant. The integration binds a supported reader ID to this entry on a successful poll. It does not import history from cloud, YAML or other integrations.
 

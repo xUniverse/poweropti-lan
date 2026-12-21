@@ -1,4 +1,4 @@
-# Powerfox LAN 1.1.1 · Technik und Testumfang
+# Powerfox LAN 2.0.0 · Technik und Testumfang
 
 ## Datenweg
 

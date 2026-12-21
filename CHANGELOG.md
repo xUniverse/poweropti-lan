@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.0.0 · 21.12.2026
+
+- Einheitliche ID-Endungen unabhängig von der Anzeigesprache.
+- Einmalige, freiwillige Umstellung alter Standard-IDs mit Kollisionsprüfung.
+- Herstellerlogo, Apache-2.0-Lizenz für den Code und Anleitung zur Statistikprüfung.
+
 ## 1.1.1 · 19.12.2026
 
 - Die Integration heißt jetzt **Powerfox LAN**. Home Assistant, HACS und beide Sprachversionen verwenden den neuen Namen.

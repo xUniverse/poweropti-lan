@@ -30,6 +30,7 @@ from .client import (
     Unreachable,
     normalize_host,
 )
+from .identity import migrate_defaults
 from .const import DEFAULT_SECONDS, DOMAIN, INTERVAL, MAX_SECONDS, NAME
 
 
@@ -161,6 +162,10 @@ class PollOptions(OptionsFlowWithReload):
         if user_input is not None:
             seconds = user_input[INTERVAL]
             if 1 <= seconds <= MAX_SECONDS and int(seconds) == seconds:
+                if user_input.get("migrate_ids", False):
+                    error = migrate_defaults(self.hass, self.config_entry)
+                    if error:
+                        return self.async_abort(reason=error)
                 return self.async_create_entry(data={INTERVAL: int(seconds)})
             errors[INTERVAL] = "invalid_interval"
         current = self.config_entry.options.get(INTERVAL, DEFAULT_SECONDS)
@@ -168,6 +173,7 @@ class PollOptions(OptionsFlowWithReload):
             step_id="init",
             data_schema=schema.Schema(
                 {
+                    schema.Optional("migrate_ids", default=False): bool,
                     schema.Required(INTERVAL, default=current): NumberSelector(
                         NumberSelectorConfig(
                             min=1,

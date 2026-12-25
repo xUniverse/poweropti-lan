@@ -8,6 +8,7 @@
 - Die automatische Erkennung übernimmt eine neue IP-Adresse für ein bereits eingerichtetes Gerät.
 - Die manuelle Einrichtung funktioniert auch, solange ein Erkennungsvorschlag offen ist.
 - **Neu konfigurieren** behält selbst vergebene Eintragsnamen.
+- Eigenes Logo und Symbol mit Variante für dunkle Oberflächen. Die Herstellerbilder sind entfernt.
 
 ## 2.0.0 · 21.12.2026
 

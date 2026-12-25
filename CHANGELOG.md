@@ -9,13 +9,13 @@
 - Die automatische Erkennung übernimmt eine neue IP-Adresse für ein bereits eingerichtetes Gerät.
 - Die manuelle Einrichtung funktioniert auch, solange ein Erkennungsvorschlag offen ist.
 - **Neu konfigurieren** behält selbst vergebene Eintragsnamen.
-- Eigenes Logo und Symbol mit Variante für dunkle Oberflächen. Die Herstellerbilder sind entfernt.
+- Eigenes Logo und Symbol mit Variante für dunkle Oberflächen.
 
 ## 2.0.0 · 21.12.2026
 
 - Einheitliche ID-Endungen unabhängig von der Anzeigesprache.
 - Einmalige, freiwillige Umstellung alter Standard-IDs mit Kollisionsprüfung.
-- Herstellerlogo, Apache-2.0-Lizenz für den Code und Anleitung zur Statistikprüfung.
+- Apache-2.0-Lizenz für den Code und Anleitung zur Statistikprüfung.
 
 ## 1.1.1 · 19.12.2026
 

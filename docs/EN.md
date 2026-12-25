@@ -1,10 +1,10 @@
-# Powerfox LAN · 2.0.1
+# LAN Meter for Poweropti · 2.0.1
 
 A community integration for compatible PowerOpti electricity meters. The sensors share a local measurement, normally every five seconds. The reader ID and Wi-Fi level are checked separately about once a minute at the default interval. The request works without an API key, user account, MQTT broker or YAML configuration.
 
 [Firewall rules](#firewall-rules-for-local-operation)
 
-## Upgrade from PowerOpti LAN
+## Upgrade from PowerOpti LAN or Powerfox LAN
 
 New sensors use powerfox_lan with stable German suffixes. Existing IDs stay unchanged unless you select the one-time migration in Options. Back up the database, check for conflicting historical statistics and review dashboard links first. Custom IDs require manual migration. See [NOTICE](../NOTICE) for asset restrictions.
 
@@ -12,13 +12,13 @@ Check that the configured address still belongs to the correct reader. Upgrade t
 
 ## Install
 
-To install through HACS, add this GitHub repository as a custom repository of type **Integration**. Download **Powerfox LAN**, restart Home Assistant and continue with step 3 below.
+To install through HACS, add this GitHub repository as a custom repository of type **Integration**. Download **LAN Meter für Poweropti**, restart Home Assistant and continue with step 3 below.
 
 For manual installation, follow all four steps.
 
 1. Choose **Code → Download ZIP** on GitHub. Extract the archive. Copy only `custom_components/poweropti_lan` into the `custom_components` directory next to your Home Assistant `configuration.yaml`, keeping the existing integrations intact. The folder directly inside `custom_components` must be called `poweropti_lan`.
 2. On Home Assistant OS, verify that `/config/custom_components/poweropti_lan/manifest.json` exists. Restart Home Assistant when a brief interruption is convenient.
-3. Go to **Settings → Devices & services → Add integration → Powerfox LAN**.
+3. Go to **Settings → Devices & services → Add integration → LAN Meter für Poweropti**.
 4. Confirm a discovered device if available, or enter the private IPv4 address of the device, for example `192.168.1.50`. Home Assistant verifies a fresh reading before saving the entry.
 
 | Sensor | Unit | Meaning |

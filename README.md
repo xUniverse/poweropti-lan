@@ -1,6 +1,6 @@
-<img align="right" width="84" height="84" alt="Powerfox LAN" src="custom_components/poweropti_lan/brand/icon.png">
+<img align="right" width="84" height="84" alt="LAN Meter für Poweropti" src="custom_components/poweropti_lan/brand/icon.png">
 
-# Powerfox LAN
+# LAN Meter für Poweropti
 
 **Home Assistant · Version 2.0.1 · Deutsch und Englisch**
 
@@ -8,7 +8,7 @@ Bestätige deinen automatisch erkannten PowerOpti oder gib seine lokale IP-Adres
 
 [English guide](docs/EN.md) · [Firewall-Regeln](#firewall-regeln-für-den-lokalen-betrieb) · [Technische Hinweise und Tests](docs/TECHNIK.md) · [Änderungen](CHANGELOG.md)
 
-## Update von PowerOpti LAN
+## Update von PowerOpti LAN oder Powerfox LAN
 
 Bei der Ersteinrichtung lautet das Präfix standardmäßig `sensor.powerfox_lan_`. Bereits registrierte IDs bleiben erhalten. [Optionale Migration und Statistikprüfung](docs/MIGRATION.md) · [Herstellerhinweise](DISCLAIMER.md) · [Lizenz und Bildrechte](NOTICE)
 
@@ -21,7 +21,7 @@ Bereits vorhandene YAML-Sensoren, Powerfox-Cloud-Sensoren oder andere Integratio
 ### Über HACS
 
 1. Kopiere die URL dieses GitHub-Repositorys. Öffne in HACS das Menü oben rechts und wähle **Benutzerdefinierte Repositorys**.
-2. Füge die URL als Typ **Integration** hinzu. Suche **Powerfox LAN** und lade die Integration herunter.
+2. Füge die URL als Typ **Integration** hinzu. Suche **LAN Meter für Poweropti** und lade die Integration herunter.
 3. Starte Home Assistant neu, sobald eine kurze Unterbrechung der Automationen möglich ist. Fahre mit [Einrichtung](#einrichtung) fort.
 
 ### Manuell
@@ -34,7 +34,7 @@ Bereits vorhandene YAML-Sensoren, Powerfox-Cloud-Sensoren oder andere Integratio
 ## Einrichtung
 
 1. Öffne **Einstellungen → Geräte & Dienste**. Wenn Home Assistant den PowerOpti über mDNS findet, prüfe die vorgeschlagene Adresse und bestätige die Einrichtung.
-2. Fehlt der Vorschlag, wähle **Integration hinzufügen → Powerfox LAN**. Gib die private IPv4-Adresse ein, zum Beispiel `192.168.1.50`. Diese Variante funktioniert auch über getrennte Netze, sofern die HTTP-Verbindung erlaubt ist.
+2. Fehlt der Vorschlag, wähle **Integration hinzufügen → LAN Meter für Poweropti**. Gib die private IPv4-Adresse ein, zum Beispiel `192.168.1.50`. Diese Variante funktioniert auch über getrennte Netze, sofern die HTTP-Verbindung erlaubt ist.
 3. Unter **Konfigurieren** kannst du das Abfrageintervall pro Gerät auf 1 bis 3.600 ganze Sekunden setzen. Standard sind 5 Sekunden. Häufigere Abfragen erzeugen mehr Netzwerkverkehr und liefern nur dann neue Werte, wenn der Zähler sie bereitstellt.
 
 ## Firewall-Regeln für den lokalen Betrieb
@@ -112,4 +112,4 @@ Entferne zuerst bei Bedarf Verweise im Energiedashboard und in eigenen Automatio
 
 ## Hintergrund
 
-Powerfox LAN ist ein eigenständiges Community-Projekt. Die [Beschreibung des lokalen Messzugriffs im EVCC-Issue 37009](https://github.com/evcc-io/evcc/issues/37009) geht auf Michael Beyhs zurück. Danke auch für seine [Dokumentation der lokalen Schnittstelle und der OBIS-Felder](https://github.com/michaelbeyhs/poweropti-local). Beide Integrationen sind eigenständig. Powerfox LAN hat keine Abhängigkeit von EVCC. Die technische Dokumentation erläutert das unterstützte Format und die Grenzen der Messprüfung.
+LAN Meter für Poweropti ist ein eigenständiges Community-Projekt. Die [Beschreibung des lokalen Messzugriffs im EVCC-Issue 37009](https://github.com/evcc-io/evcc/issues/37009) geht auf Michael Beyhs zurück. Danke auch für seine [Dokumentation der lokalen Schnittstelle und der OBIS-Felder](https://github.com/michaelbeyhs/poweropti-local). Beide Integrationen sind eigenständig. LAN Meter für Poweropti hat keine Abhängigkeit von EVCC. Die technische Dokumentation erläutert das unterstützte Format und die Grenzen der Messprüfung.

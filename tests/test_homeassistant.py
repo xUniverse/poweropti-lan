@@ -154,7 +154,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
     async def test_setup_readings_and_duplicate(self):
         entry = await self.add()
         self.assertEqual(entry.data, {"host": HOST})
-        self.assertEqual(entry.title, f"Powerfox LAN ({HOST})")
+        self.assertEqual(entry.title, f"LAN Meter für Poweropti ({HOST})")
         devices = dr.async_entries_for_config_entry(
             dr.async_get(self.hass), entry.entry_id
         )
@@ -345,7 +345,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         )
         await self.hass.async_block_till_done()
         self.assertEqual(entry.data["host"], "192.168.1.51")
-        self.assertEqual(entry.title, "Powerfox LAN (192.168.1.51)")
+        self.assertEqual(entry.title, "LAN Meter für Poweropti (192.168.1.51)")
         self.assertEqual(self.identities(entry), old)
         self.assertEqual(self.meter.calls[-1][0], "http://192.168.1.51/rpc")
 
@@ -376,7 +376,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
     async def test_reconfigure_keeps_custom_title(self):
         entry = await self.add()
         for title, host, expected in (
-            (entry.title, "192.168.1.52", "Powerfox LAN (192.168.1.52)"),
+            (entry.title, "192.168.1.52", "LAN Meter für Poweropti (192.168.1.52)"),
             ("Zähler Garage", "192.168.1.53", "Zähler Garage"),
         ):
             self.hass.config_entries.async_update_entry(entry, title=title)
@@ -657,6 +657,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         """Simulate the previous name at registration, then reload the same entry."""
         with (
             patch(f"custom_components.{DOMAIN}.config_flow.NAME", "PowerOpti LAN"),
+            patch(f"custom_components.{DOMAIN}.sensor.ID_PREFIX", "poweropti_lan"),
             patch(f"custom_components.{DOMAIN}.sensor.NAME", "PowerOpti LAN"),
             patch(f"custom_components.{DOMAIN}.NAME", "PowerOpti LAN"),
         ):
@@ -666,7 +667,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         self.assertIn("sensor.poweropti_lan_netzleistung", old_ids.values())
         self.assertTrue(await self.hass.config_entries.async_reload(entry.entry_id))
         await self.hass.async_block_till_done()
-        self.assertEqual(entry.title, f"Powerfox LAN ({HOST})")
+        self.assertEqual(entry.title, f"LAN Meter für Poweropti ({HOST})")
         self.assertEqual(self.identities(entry), old_ids)
         self.assertEqual(
             self.values()["sensor.poweropti_lan_netzleistung"].state, "-241"
@@ -674,15 +675,31 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         devices = dr.async_entries_for_config_entry(
             dr.async_get(self.hass), entry.entry_id
         )
-        self.assertEqual([device.name for device in devices], ["Powerfox LAN"])
+        self.assertEqual([device.name for device in devices], ["LAN Meter für Poweropti"])
         self.hass.config_entries.async_update_entry(entry, title="Zähler Garage")
         self.assertTrue(await self.hass.config_entries.async_reload(entry.entry_id))
         await self.hass.async_block_till_done()
         self.assertEqual(entry.title, "Zähler Garage")
         self.assertEqual(self.identities(entry), old_ids)
 
+    async def test_upgrade_from_powerfox_lan_keeps_ids(self):
+        with (
+            patch(f"custom_components.{DOMAIN}.config_flow.NAME", "Powerfox LAN"),
+            patch(f"custom_components.{DOMAIN}.sensor.NAME", "Powerfox LAN"),
+            patch(f"custom_components.{DOMAIN}.NAME", "Powerfox LAN"),
+        ):
+            entry = await self.add()
+        old_ids = self.identities(entry)
+        self.assertEqual(entry.title, f"Powerfox LAN ({HOST})")
+        self.assertTrue(await self.hass.config_entries.async_reload(entry.entry_id))
+        await self.hass.async_block_till_done()
+        self.assertEqual(entry.title, f"LAN Meter für Poweropti ({HOST})")
+        self.assertEqual(self.identities(entry), old_ids)
+        state = self.values()["sensor.powerfox_lan_netzbezug"]
+        self.assertEqual(state.name, "LAN Meter für Poweropti Netzbezug")
+
     async def test_optional_migration_and_collision(self):
-        with patch(f"custom_components.{DOMAIN}.sensor.NAME", "PowerOpti LAN"):
+        with patch(f"custom_components.{DOMAIN}.sensor.ID_PREFIX", "poweropti_lan"):
             entry = await self.add()
         reg = er.async_get(self.hass)
         before = self.identities(entry)

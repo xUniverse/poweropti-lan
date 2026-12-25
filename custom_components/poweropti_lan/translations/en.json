@@ -1,5 +1,5 @@
 {
-  "title": "Powerfox LAN",
+  "title": "LAN Meter for Poweropti",
   "config": {
     "step": {
       "user": {
@@ -35,7 +35,7 @@
       "unsupported": "The device did not return supported PowerOpti readings. Check the device and firmware.",
       "wrong_device": "This address does not match the saved PowerOpti ID."
     },
-    "flow_title": "Powerfox LAN ({host})"
+    "flow_title": "LAN Meter for Poweropti ({host})"
   },
   "entity": {
     "sensor": {

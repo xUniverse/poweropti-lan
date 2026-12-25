@@ -2,6 +2,7 @@
 
 ## 2.0.1 · 26.12.2026
 
+- Die Integration heißt jetzt **LAN Meter für Poweropti**. Interne Kennung, Entitäts-IDs, Statistik und selbst vergebene Namen bleiben erhalten. Neue Sensoren behalten das Präfix `sensor.powerfox_lan_`.
 - Kurze Aussetzer: Jede Mess- und Kennungsabfrage wird bei einem Verbindungsfehler einmal wiederholt. Antwortet das Gerät nicht oder fehlt seine Kennung, bleiben die letzten Werte höchstens zwei fehlgeschlagene Abfragen lang stehen. Eine falsche Kennung sperrt weiterhin sofort.
 - Unplausibel hohe Zählerstände werden verworfen und blockieren die folgenden gültigen Werte nicht mehr.
 - Tarifwerte von 0 im Kompaktformat gelten als unbekannt. Sie können in der Statistik keinen Zählerrückgang mehr auslösen.

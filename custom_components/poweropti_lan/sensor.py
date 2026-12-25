@@ -21,7 +21,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .identity import NAMES
+from .identity import ID_PREFIX, NAMES
 from .const import DOMAIN, NAME
 from .coordinator import PowerOptiCoordinator, PowerOptiEntry
 
@@ -136,11 +136,6 @@ class MeterSensor(CoordinatorEntity[PowerOptiCoordinator], SensorEntity):
 
     _attr_has_entity_name = True
 
-    @property
-    def suggested_object_id(self) -> str:
-        """Keep the same suffix independently of display language."""
-        return NAMES[self.entity_description.key]
-
     entity_description: MeterSensorDescription
 
     def __init__(
@@ -149,6 +144,8 @@ class MeterSensor(CoordinatorEntity[PowerOptiCoordinator], SensorEntity):
         super().__init__(entry.runtime_data)
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
+        # Only a suggestion for new entities. Registered IDs always win.
+        self.entity_id = f"sensor.{ID_PREFIX}_{NAMES[description.key]}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             manufacturer="powerfox",

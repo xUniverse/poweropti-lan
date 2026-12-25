@@ -1,5 +1,5 @@
 {
-  "title": "Powerfox LAN",
+  "title": "LAN Meter für Poweropti",
   "config": {
     "step": {
       "user": {
@@ -35,7 +35,7 @@
       "unsupported": "Die Antwort enthält keine unterstützten PowerOpti-Messwerte. Prüfe das Gerät und die Firmware.",
       "wrong_device": "Die Gerätekennung stimmt nicht mit dem gespeicherten PowerOpti überein."
     },
-    "flow_title": "Powerfox LAN ({host})"
+    "flow_title": "LAN Meter für Poweropti ({host})"
   },
   "entity": {
     "sensor": {

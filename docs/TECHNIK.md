@@ -1,4 +1,4 @@
-# Powerfox LAN 2.0.1 · Technik und Testumfang
+# LAN Meter für Poweropti 2.0.1 · Technik und Testumfang
 
 ## Datenweg
 

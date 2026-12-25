@@ -1,7 +1,8 @@
-"""Shared settings for Powerfox LAN."""
+"""Shared settings for LAN Meter für Poweropti."""
 
 DOMAIN = "poweropti_lan"
-NAME = "Powerfox LAN"
+NAME = "LAN Meter für Poweropti"
+FORMER_NAMES = ("PowerOpti LAN", "Powerfox LAN")
 INTERVAL = "scan_interval"
 DEFAULT_SECONDS = 5
 MAX_SECONDS = 3600

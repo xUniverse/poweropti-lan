@@ -1,6 +1,6 @@
 {
   "domain": "poweropti_lan",
-  "name": "Powerfox LAN",
+  "name": "LAN Meter für Poweropti",
   "categories": [
     "energy.meters_monitoring"
   ],

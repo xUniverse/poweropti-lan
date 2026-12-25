@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <title>Powerfox LAN</title>
-  <rect x="0" y="0" width="256" height="256" rx="60" fill="#102b43"/>
-  <g fill="none" stroke-width="18" stroke-linecap="round">
-    <path d="M56 178 A88 88 0 0 1 199 76" stroke="#52e3ca"/>
-    <path d="M213 107 A88 88 0 0 1 200 178" stroke="#ffa94c"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>LAN Meter</title>
+  <rect width="512" height="512" rx="112" fill="#14304A"/>
+  <g fill="none" stroke="#35D0BA" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M124 216 L256 100 L388 216 V338 H124 Z"/>
+    <path d="M256 338 V416 M148 416 H364"/>
   </g>
-  <path d="M146 70 L85 139 Q81 145 89 145 H120 L104 191 Q102 199 109 194 L174 119 Q178 113 170 113 H139 L151 74 Q154 64 146 70 Z" fill="#fff"/>
-  <rect x="69" y="211" width="118" height="13" rx="6.5" fill="#52e3ca"/>
+  <g fill="#35D0BA"><circle cx="148" cy="416" r="30"/><circle cx="364" cy="416" r="30"/></g>
+  <path d="M276 166 L206 250 H250 L236 312 L308 226 H262 Z" fill="#FFB52E" stroke="#FFB52E" stroke-width="8" stroke-linejoin="round"/>
 </svg>

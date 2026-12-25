@@ -2,7 +2,7 @@ LAN Meter für Poweropti 2.0.1
 Copyright 2026 xUniverse
 Software licensed under the Apache License, Version 2.0 (see LICENSE).
 The logo and icon are original artwork of this project (sources: tools/*.svg) and covered by the same license.
-They contain no artwork from powerfox Energy GmbH. No trademark license or manufacturer endorsement is implied.
+No trademark license or manufacturer endorsement is implied.
 Logo lettering based on Inter, SIL Open Font License 1.1: https://github.com/rsms/inter
 Protocol references by Michael Beyhs:
 https://github.com/evcc-io/evcc/issues/37009

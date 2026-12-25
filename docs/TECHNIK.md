@@ -1,4 +1,4 @@
-# Powerfox LAN 2.0.0 · Technik und Testumfang
+# Powerfox LAN 2.0.1 · Technik und Testumfang
 
 ## Datenweg
 
@@ -20,25 +20,25 @@ Die bevorzugte Antwort auf `atad_tsetal` enthält Base64-kodierte JSON-Datensät
 
 Im Kompaktformat muss Position 1 null sein. Position 2 liefert die Unix-Zeit, Position 8 wird nur auf gültiges Zahlenformat geprüft. Die kompakte Zuordnung der drei Hauptwerte wurde bereits an einem Referenzgerät beobachtet. Andere Firmwarestände und Modellvarianten können abweichen.
 
-Jeder verwendete Zeitstempel darf höchstens 30 Sekunden zurück und 5 Sekunden voraus liegen. Unveränderte Zählerstände mit aktueller Zeit sind gültig. Bei ungültigen oder unvollständigen OBIS-Daten wird das gesamte Paket durch eine separat geprüfte Kompaktmessung ersetzt. Nach erfolgreicher Ersatzabfrage pausiert die OBIS-Abfrage fünf Minuten. Bei Ausfall des Ersatzformats ist der nächste Zyklus wieder für OBIS offen. Bei Transportfehlern wartet die Integration auf den nächsten Zyklus. Sie setzt einen Messfehler nie mit 0 W oder 0 kWh gleich.
+Jeder verwendete Zeitstempel darf höchstens 30 Sekunden zurück und 5 Sekunden voraus liegen. Unveränderte Zählerstände mit aktueller Zeit sind gültig. Bei ungültigen oder unvollständigen OBIS-Daten wird das gesamte Paket durch eine separat geprüfte Kompaktmessung ersetzt. Nach erfolgreicher Ersatzabfrage pausiert die OBIS-Abfrage fünf Minuten. Bei Ausfall des Ersatzformats ist der nächste Zyklus wieder für OBIS offen. Bei Transportfehlern wiederholt sie die Anfrage einmal und wartet dann auf den nächsten Zyklus. Tarifwerte von 0 im Kompaktformat gelten als unbekannt. Sie setzt einen Messfehler nie mit 0 W oder 0 kWh gleich.
 
 ## Identität und Diagnose
 
 Home Assistant kann einen über mDNS angekündigten HTTP-Dienst mit Namen `powerfox*` erkennen. Für die Erkennung sind eine private IPv4-Adresse, Port 80, gültige Messdaten und eine als MAC-Adresse lesbare `box_id` erforderlich. Die Einrichtung erfolgt nach Bestätigung. Der manuelle Dialog unterstützt auch Geräte ohne verwertbare Kennung. Bei einem Update wird eine bisher fehlende Kennung an den vorhandenen Eintrag gebunden, sobald eine gültige Messung und Kennung vorliegen.
 
-Die Gerätekennung identifiziert den Lesekopf und dient der Zuordnung, nicht der Authentifizierung. Die Geräte- und Sensor-IDs in Home Assistant basieren unverändert auf der Eintrags-ID. Für einen IP-Wechsel dient **Neu konfigurieren**. Für einen anderen Stromzähler sollte ein eigener Eintrag angelegt werden.
+Die Gerätekennung identifiziert den Lesekopf und dient der Zuordnung, nicht der Authentifizierung. Die Geräte- und Sensor-IDs in Home Assistant basieren unverändert auf der Eintrags-ID. Eine per mDNS gemeldete neue Adresse wird nach Prüfung der `box_id` übernommen. Sonst dient **Neu konfigurieren** für einen IP-Wechsel. Für einen anderen Stromzähler sollte ein eigener Eintrag angelegt werden.
 
 Beim Laden, nach einem Fehler und sonst beim ersten Abruf nach mindestens 60 Sekunden prüft die Integration `box_id` und liest `wifi_rssi`. Ein Wechsel zwischen zwei Prüfungen kann zunächst unbemerkt bleiben. Fehlende WLAN-Daten sperren nur das WLAN-Signal. Die gemeldete Firmware des Referenzgeräts ist **2.02.28**. Eine automatische lokale Versionsabfrage ist nicht verifiziert. Die Integration hinterlegt daher keine fest vorgegebene Firmware am Gerät.
 
 | Status Datenqualität | Auswirkung |
 | --- | --- |
 | `obis` oder `compact` | Gültiges Messpaket aus dem jeweiligen Format |
-| `offline`, `invalid`, `stale` | Verbindung, Messformat oder Zeitstempel fehlerhaft |
+| `offline`, `invalid`, `stale` | Verbindung, Messformat, Zählersprung oder Zeitstempel fehlerhaft |
 | `identity` | Bereits zugeordnete Kennung fehlt, weicht ab oder wird schon verwendet |
 | `decreased` | Gesamtbezug oder Einspeisung ist zurückgegangen |
-| `tariff` | Nur der betroffene Tarifzähler ist zurückgegangen und wird ausgeblendet |
+| `tariff` | Nur der betroffene Tarifzähler ist zurückgegangen oder gesprungen und wird ausgeblendet |
 
-Im laufenden Betrieb bleiben die Hauptsensoren bei einem Fehler bis zum nächsten gültigen Paket ohne Wert. Der Status meldet die Störung. Schlägt bereits die erste Abfrage beim Start fehl, übernimmt Home Assistant die Wiederholungen. Die Prüfung auf Zählerrückgänge gilt während der Laufzeit des Koordinators. Ein Neuladen, auch nach einer Optionsänderung, setzt die Vergleichsbasis zurück.
+Bei Verbindungsfehlern oder fehlender Kennung behalten die Sensoren ihre letzten Werte für höchstens zwei fehlgeschlagene Abfragen. Danach und bei allen anderen Fehlern bleiben sie bis zum nächsten gültigen Paket ohne Wert. Der Status meldet die Störung immer sofort. Ein Zähleranstieg gilt als unplausibel, wenn er 1 kWh plus 250 kW über die seit der letzten Messung vergangene Zeit übersteigt. Schlägt bereits die erste Abfrage beim Start fehl, übernimmt Home Assistant die Wiederholungen. Die Prüfung auf Zählerrückgänge gilt während der Laufzeit des Koordinators. Ein Neuladen, auch nach einer Optionsänderung, setzt die Vergleichsbasis zurück.
 
 ## Automatisierte Tests
 

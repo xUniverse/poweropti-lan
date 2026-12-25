@@ -121,8 +121,9 @@ def decode_reading(payload: bytes, now: float) -> Reading:
         imported,
         exported,
         timestamp,
-        t1 if t1 >= 0 else None,
-        t2 if t2 >= 0 else None,
+        # Zero may be a placeholder here. Publishing it would look like a meter reset.
+        t1 if t1 > 0 else None,
+        t2 if t2 > 0 else None,
     )
 
 
@@ -181,6 +182,13 @@ class PowerOptiClient:
         self._retry_at = 0.0
 
     async def _get(self, key: str, limit: int = _MAX_BYTES) -> bytes:
+        """Repeat a request once if the connection fails."""
+        try:
+            return await self._request(key, limit)
+        except Unreachable:
+            return await self._request(key, limit)
+
+    async def _request(self, key: str, limit: int = _MAX_BYTES) -> bytes:
         try:
             async with asyncio.timeout(3):
                 async with self._session.post(
@@ -233,7 +241,7 @@ class PowerOptiClient:
     async def async_signal(self) -> int | None:
         """A missing diagnostic must never invalidate a usable measurement."""
         try:
-            raw = _result(await self._get("wifi_rssi")).strip()
+            raw = _result(await self._request("wifi_rssi")).strip()
             if _FIELD.fullmatch(raw) and -127 <= int(raw) < 0:
                 return int(raw)
         except MeterError:

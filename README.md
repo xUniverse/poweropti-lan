@@ -2,7 +2,7 @@
 
 # Powerfox LAN
 
-**Home Assistant · Version 2.0.0 · Deutsch und Englisch**
+**Home Assistant · Version 2.0.1 · Deutsch und Englisch**
 
 Bestätige deinen automatisch erkannten PowerOpti oder gib seine lokale IP-Adresse ein. Home Assistant zeigt Netzleistung, Bezug und Einspeisung in einem Gerät. Alle Messwerte kommen aus dem lokalen Netz. Die Integration benötigt weder Powerfox-Konto noch API-Schlüssel, MQTT oder YAML.
 
@@ -97,10 +97,10 @@ Für den PowerOpti wurde die Firmware **2.02.28** gemeldet. Die Versionsangabe s
 | Verbindung fehlgeschlagen | Prüfe die Adresse im Router, die WLAN-Verbindung und die Freigabe von Home Assistant zum Gerät. |
 | Antwort nicht unterstützt | Prüfe, ob die IP-Adresse tatsächlich zum PowerOpti gehört. Die Firmware muss das unterstützte Format liefern. |
 | Zeitstempel ungültig | Prüfe die Systemzeit und warte nach dem Einschalten auf die Zeitsynchronisation des Geräts. |
-| Messwerte vorübergehend nicht verfügbar | Die Integration versucht es automatisch erneut. Prüfe bei anhaltenden Fehlern die Protokolle von Home Assistant. |
-| IP-Adresse geändert | Wähle am bestehenden Integrationseintrag **Neu konfigurieren**. Verwende diese Option für denselben Zähler. Eine reservierte DHCP-Adresse vermeidet häufige Änderungen. |
+| Messwerte vorübergehend nicht verfügbar | Kurze Aussetzer überbrückt die Integration mit den letzten Werten, höchstens zwei fehlgeschlagene Abfragen lang. **Datenqualität** zeigt die Störung sofort. Danach versucht sie es automatisch weiter. Prüfe bei anhaltenden Fehlern die Protokolle von Home Assistant. |
+| IP-Adresse geändert | Erreicht die mDNS-Ankündigung Home Assistant und ist die Gerätekennung gespeichert, wird die neue Adresse automatisch übernommen. Sonst wähle am bestehenden Integrationseintrag **Neu konfigurieren**. Verwende diese Option für denselben Zähler. Eine reservierte DHCP-Adresse vermeidet häufige Änderungen. |
 | Datenqualität meldet Kompaktformat | Gültige alternative Messung. Nach fünf Minuten versucht die Integration erneut das OBIS-Format. |
-| Gerätekennung fehlt oder weicht ab | Prüfe die DHCP-Zuordnung. Bei gespeicherter Kennung verwirft die Integration Messungen, wenn die Prüfung fehlschlägt. |
+| Gerätekennung fehlt oder weicht ab | Prüfe die DHCP-Zuordnung. Bei gespeicherter Kennung verwirft die Integration neue Messungen, wenn die Prüfung fehlschlägt. Fehlt die Kennung nur kurz, bleiben die letzten Werte stehen. |
 | Zählerrückgang | Vergleiche die Stände am Stromzähler. Der Schutz für Gesamtzähler gilt bis zum Neuladen oder Neustart. |
 | Tarifzähler zurückgegangen | Nur der betroffene Tarif ist gesperrt. Die Gesamtwerte bleiben nutzbar. |
 

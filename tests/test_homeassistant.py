@@ -31,6 +31,7 @@ class LocalMeter:
         self.exported = 11234
         self.age = 0
         self.mode = "valid"
+        self.failures = 0
         self.box = ""
         self.obis = False
         self.signal = "-51"
@@ -42,6 +43,9 @@ class LocalMeter:
 
     def post(self, url, **kwargs):
         self.calls.append((url, kwargs))
+        if self.failures:
+            self.failures -= 1
+            raise TimeoutError
         if self.mode == "timeout":
             raise TimeoutError
         return self.http.post(self.server.make_url("/rpc"), **kwargs)
@@ -227,6 +231,9 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
             self.meter.mode = problem
             self.meter.age = 60 if problem == "stale" else 0
             self.meter.imported = 0 if problem == "backwards" else 1234567
+            if problem == "timeout":
+                await coordinator.async_refresh()
+                await coordinator.async_refresh()
             with self.assertLogs(level="ERROR"):
                 await coordinator.async_refresh()
             self.assertFalse(coordinator.last_update_success)
@@ -332,10 +339,147 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         entry = result["result"]
         self.assertEqual(entry.unique_id, "020000000001")
         self.assertEqual(entry.runtime_data.status, "obis")
+        old = self.identities(entry)
         self.assertEqual(
             (await self.discovery("192.168.1.51"))["reason"], "already_configured"
         )
+        await self.hass.async_block_till_done()
+        self.assertEqual(entry.data["host"], "192.168.1.51")
+        self.assertEqual(entry.title, "Powerfox LAN (192.168.1.51)")
+        self.assertEqual(self.identities(entry), old)
+        self.assertEqual(self.meter.calls[-1][0], "http://192.168.1.51/rpc")
+
+    async def test_discovery_keeps_custom_title(self):
+        self.meter.box = "020000000001"
+        entry = await self.add()
+        self.hass.config_entries.async_update_entry(entry, title="Zähler Garage")
+        await self.discovery("192.168.1.51")
+        await self.hass.async_block_till_done()
+        self.assertEqual(entry.data["host"], "192.168.1.51")
+        self.assertEqual(entry.title, "Zähler Garage")
+
+    async def test_discovery_of_other_reader_keeps_address(self):
+        self.meter.box = "020000000001"
+        entry = await self.add()
+        self.meter.box = "020000000002"
+        form = await self.discovery("192.168.1.51")
+        self.assertEqual(form["step_id"], "zeroconf_confirm")
         self.assertEqual(entry.data["host"], HOST)
+
+    async def test_manual_setup_while_discovery_is_pending(self):
+        self.meter.box = "020000000001"
+        self.assertEqual((await self.discovery())["type"], "form")
+        entry = await self.add()
+        self.assertEqual(entry.unique_id, "020000000001")
+        self.assertFalse(self.flow.async_progress())
+
+    async def test_reconfigure_keeps_custom_title(self):
+        entry = await self.add()
+        for title, host, expected in (
+            (entry.title, "192.168.1.52", "Powerfox LAN (192.168.1.52)"),
+            ("Zähler Garage", "192.168.1.53", "Zähler Garage"),
+        ):
+            self.hass.config_entries.async_update_entry(entry, title=title)
+            form = await self.flow.async_init(
+                DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+            )
+            await self.flow.async_configure(form["flow_id"], {"host": host})
+            await self.hass.async_block_till_done()
+            self.assertEqual(entry.data["host"], host)
+            self.assertEqual(entry.title, expected)
+
+    async def test_single_timeout_is_retried(self):
+        entry = await self.add()
+        self.meter.watts = 753
+        self.meter.failures = 1
+        await entry.runtime_data.async_refresh()
+        self.assertEqual(entry.runtime_data.status, "compact")
+        self.assertEqual(self.values()["sensor.powerfox_lan_netzleistung"].state, "753")
+
+    async def test_short_outage_keeps_values_for_two_polls(self):
+        self.meter.box = "020000000001"
+        entry = await self.add()
+        c = entry.runtime_data
+        power = "sensor.powerfox_lan_netzleistung"
+        quality = self.identities(entry)[f"{entry.entry_id}_quality"]
+        self.meter.mode = "timeout"
+        for _ in range(2):
+            await c.async_refresh()
+            self.assertEqual(self.values()[power].state, "-241")
+            self.assertEqual(self.values()[quality].state, "offline")
+        with self.assertLogs(level="ERROR"):
+            await c.async_refresh()
+        self.assertEqual(self.values()[power].state, "unavailable")
+        # A valid reading grants a fresh allowance, and the reader is verified again.
+        self.meter.mode = "valid"
+        await c.async_refresh()
+        self.meter.mode = "timeout"
+        await c.async_refresh()
+        self.assertEqual(self.values()[power].state, "-241")
+        self.meter.mode = "valid"
+        self.meter.box = "020000000002"
+        with self.assertLogs(level="ERROR"):
+            await c.async_refresh()
+        self.assertEqual(c.status, "identity")
+        self.assertEqual(self.values()[power].state, "unavailable")
+
+    async def test_implausible_jump_does_not_block_later_readings(self):
+        entry = await self.add()
+        c = entry.runtime_data
+        for name in ("imported", "exported"):
+            good = getattr(self.meter, name)
+            setattr(self.meter, name, 10**12)
+            with self.assertLogs(level="ERROR"):
+                await c.async_refresh()
+            self.assertEqual(c.status, "invalid")
+            setattr(self.meter, name, good + 1)
+            await c.async_refresh()
+            self.assertTrue(c.last_update_success)
+            self.assertEqual(c.status, "compact")
+
+    async def test_outage_never_revives_values_after_invalid_data(self):
+        entry = await self.add()
+        self.meter.age = 60
+        with self.assertLogs(level="ERROR"):
+            await entry.runtime_data.async_refresh()
+        self.meter.age = 0
+        self.meter.mode = "timeout"
+        await entry.runtime_data.async_refresh()
+        self.assertEqual(
+            self.values()["sensor.powerfox_lan_netzleistung"].state, "unavailable"
+        )
+
+    async def test_tariff_jump_only_hides_that_tariff(self):
+        self.meter.obis = True
+        entry = await self.add()
+        c = entry.runtime_data
+        c._counters["t1_wh"] = (0, int(time.time()))
+        await c.async_refresh()
+        self.assertEqual(c.status, "tariff")
+        self.assertIsNone(c.data.t1_wh)
+        self.assertEqual(c.data.t2_wh, 20200)
+        self.assertEqual(c.data.imported_wh, 1234567)
+
+    async def test_large_increase_after_long_outage_is_valid(self):
+        entry = await self.add()
+        c = entry.runtime_data
+        c._counters = {k: (v, t - 7200) for k, (v, t) in c._counters.items()}
+        self.meter.imported += 40000
+        await c.async_refresh()
+        self.assertTrue(c.last_update_success)
+
+    async def test_tariff_placeholder_after_restart_is_unknown(self):
+        entry = await self.add()
+        registry = er.async_get(self.hass)
+        tariff = "sensor.powerfox_lan_netzbezug_tarif_1"
+        registry.async_update_entity(tariff, disabled_by=None)
+        await self.hass.config_entries.async_reload(entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.values()[tariff].state, "unavailable")
+        self.meter.obis = True
+        entry.runtime_data.client._retry_at = 0
+        await entry.runtime_data.async_refresh()
+        self.assertEqual(self.values()[tariff].state, "10.1")
 
     async def test_reject_untrusted_discovery(self):
         self.assertEqual((await self.discovery("8.8.8.8"))["type"], "abort")
@@ -424,7 +568,7 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         self.meter.imported += 10
         await c.async_refresh()
         self.assertEqual(c.data.source, "compact")
-        self.assertEqual(c.status, "tariff")
+        self.assertEqual(c.status, "compact")
         self.assertIsNone(c.data.t1_wh)
         self.assertEqual(
             self.values()["sensor.powerfox_lan_netzbezug"].state, "1234.577"
@@ -494,9 +638,16 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
         coordinator = entry.runtime_data
         self.meter.box = ""
         coordinator._next_check = 0
+        self.meter.watts = 999
+        for _ in range(2):
+            await coordinator.async_refresh()
+            self.assertEqual(coordinator.status, "identity")
+            # Bridge with verified values only, never with unverified ones.
+            self.assertEqual(coordinator.data.watts, -241)
+            self.assertTrue(coordinator.last_update_success)
         with self.assertLogs(level="ERROR"):
             await coordinator.async_refresh()
-        self.assertEqual(coordinator.status, "identity")
+        self.assertFalse(coordinator.last_update_success)
         self.assertEqual(entry.unique_id, "020000000001")
         self.meter.box = "020000000001"
         await coordinator.async_refresh()

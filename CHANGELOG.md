@@ -1,5 +1,14 @@
 # Änderungen
 
+## 2.0.1 · 26.12.2026
+
+- Kurze Aussetzer: Jede Mess- und Kennungsabfrage wird bei einem Verbindungsfehler einmal wiederholt. Antwortet das Gerät nicht oder fehlt seine Kennung, bleiben die letzten Werte höchstens zwei fehlgeschlagene Abfragen lang stehen. Eine falsche Kennung sperrt weiterhin sofort.
+- Unplausibel hohe Zählerstände werden verworfen und blockieren die folgenden gültigen Werte nicht mehr.
+- Tarifwerte von 0 im Kompaktformat gelten als unbekannt. Sie können in der Statistik keinen Zählerrückgang mehr auslösen.
+- Die automatische Erkennung übernimmt eine neue IP-Adresse für ein bereits eingerichtetes Gerät.
+- Die manuelle Einrichtung funktioniert auch, solange ein Erkennungsvorschlag offen ist.
+- **Neu konfigurieren** behält selbst vergebene Eintragsnamen.
+
 ## 2.0.0 · 21.12.2026
 
 - Einheitliche ID-Endungen unabhängig von der Anzeigesprache.

@@ -34,6 +34,13 @@ from .identity import migrate_defaults
 from .const import DEFAULT_SECONDS, DOMAIN, INTERVAL, MAX_SECONDS, NAME
 
 
+def _title_for(entry: ConfigEntry, host: str) -> str:
+    """Follow the address in generated titles, but keep names chosen by the user."""
+    if entry.title == f"{NAME} ({entry.data[CONF_HOST]})":
+        return f"{NAME} ({host})"
+    return entry.title
+
+
 class PowerOptiFlow(ConfigFlow, domain=DOMAIN):
     """Use a hardware ID for discovery and keep manual setup for legacy devices."""
 
@@ -82,8 +89,13 @@ class PowerOptiFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="cannot_connect")
         if not identifier:
             return self.async_abort(reason="unsupported")
-        await self.async_set_unique_id(identifier)
-        self._abort_if_unique_id_configured()
+        entry = await self.async_set_unique_id(identifier)
+        if entry and entry.data.get(CONF_HOST):
+            self.hass.config_entries.async_update_entry(
+                entry, title=_title_for(entry, self._discovered)
+            )
+        # The box ID was just verified at the new address.
+        self._abort_if_unique_id_configured(updates={CONF_HOST: self._discovered})
         self.context["title_placeholders"] = {"host": self._discovered}
         return await self.async_step_zeroconf_confirm()
 
@@ -132,15 +144,22 @@ class PowerOptiFlow(ConfigFlow, domain=DOMAIN):
                     if entry and entry.unique_id and box != entry.unique_id:
                         errors["base"] = "wrong_device"
                     else:
-                        existing = await self.async_set_unique_id(box)
+                        # An open discovery card must not block the manual dialog.
+                        existing = await self.async_set_unique_id(
+                            box, raise_on_progress=False
+                        )
                         if existing and existing is not entry:
                             return self.async_abort(reason="already_configured")
-                        title = f"{NAME} ({host})"
                         if entry:
                             return self.async_update_reload_and_abort(
-                                entry, title=title, data_updates=data, unique_id=box
+                                entry,
+                                title=_title_for(entry, host),
+                                data_updates=data,
+                                unique_id=box,
                             )
-                        return self.async_create_entry(title=title, data=data)
+                        return self.async_create_entry(
+                            title=f"{NAME} ({host})", data=data
+                        )
         form = schema.Schema({schema.Required(CONF_HOST): str})
         suggestions = (
             user_input if user_input is not None else (entry.data if entry else {})

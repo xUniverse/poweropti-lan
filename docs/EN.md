@@ -2,7 +2,7 @@
 
 A community integration for compatible PowerOpti electricity meters. The sensors share a local measurement, normally every five seconds. The reader ID and Wi-Fi level are checked separately about once a minute at the default interval. The request works without an API key, user account, MQTT broker or YAML configuration.
 
-[Firewall rules](#firewall-rules-for-local-operation)
+[Firewall rules](#firewall-rules-for-local-operation) · [Changelog](CHANGELOG_EN.md)
 
 ## Upgrade from PowerOpti LAN or Powerfox LAN
 

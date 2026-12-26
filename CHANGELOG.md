@@ -1,5 +1,7 @@
 # Änderungen
 
+[English](docs/CHANGELOG_EN.md)
+
 ## 2.0.2 · 26.12.2026
 
 - Unlesbare Antworten, etwa direkt nach einem Aussetzer, werden genauso kurz überbrückt wie fehlende: höchstens zwei fehlgeschlagene Abfragen, beide Fälle zusammengezählt. Gemeldete Zählerfehler, falsche Kennungen, veraltete Zeitstempel und unplausible Zählerstände sperren weiterhin sofort.

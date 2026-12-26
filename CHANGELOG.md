@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.0.2 · 26.12.2026
+
+- Unlesbare Antworten, etwa direkt nach einem Aussetzer, werden genauso kurz überbrückt wie fehlende: höchstens zwei fehlgeschlagene Abfragen, beide Fälle zusammengezählt. Gemeldete Zählerfehler, falsche Kennungen, veraltete Zeitstempel und unplausible Zählerstände sperren weiterhin sofort.
+
 ## 2.0.1 · 26.12.2026
 
 - Die Integration heißt jetzt **LAN Meter für Poweropti**. Interne Kennung, Entitäts-IDs, Statistik und selbst vergebene Namen bleiben erhalten. Neue Sensoren behalten das Präfix `sensor.powerfox_lan_`.

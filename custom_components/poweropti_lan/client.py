@@ -33,6 +33,10 @@ class UnsupportedReply(MeterError):
     """Wrong protocol, invalid fields or device error."""
 
 
+class ImplausibleReply(UnsupportedReply):
+    """A readable reply whose content is faulty or contradicts itself."""
+
+
 class InvalidTime(MeterError):
     """The reading is too old or too far in the future."""
 
@@ -114,7 +118,7 @@ def decode_reading(payload: bytes, now: float) -> Reading:
         raise UnsupportedReply("Unknown measurement format")
     status, timestamp, watts, imported, t1, t2, exported, _ = map(int, fields)
     if status or min(imported, exported) < 0:
-        raise UnsupportedReply("Invalid meter status or energy")
+        raise ImplausibleReply("Invalid meter status or energy")
     _check_time(timestamp, now)
     return Reading(
         watts,
@@ -156,10 +160,10 @@ def decode_obis(payload: bytes, now: float) -> Reading:
             timestamp = _number(frame.get("t"))
             value = _number(item.get("v"))
             if key != "watts" and value < 0:
-                raise UnsupportedReply("Negative energy")
+                raise ImplausibleReply("Negative energy")
             previous = latest.get(key)
             if previous and previous[0] == timestamp and previous[1] != value:
-                raise UnsupportedReply("Conflicting readings")
+                raise ImplausibleReply("Conflicting readings")
             if previous is None or timestamp > previous[0]:
                 latest[key] = timestamp, value
     if not {"watts", "imported_wh", "exported_wh"} <= latest.keys():

@@ -1,4 +1,4 @@
-# LAN Meter für Poweropti 2.0.1 · Technik und Testumfang
+# LAN Meter für Poweropti 2.0.2 · Technik und Testumfang
 
 ## Datenweg
 
@@ -38,7 +38,7 @@ Beim Laden, nach einem Fehler und sonst beim ersten Abruf nach mindestens 60 Sek
 | `decreased` | Gesamtbezug oder Einspeisung ist zurückgegangen |
 | `tariff` | Nur der betroffene Tarifzähler ist zurückgegangen oder gesprungen und wird ausgeblendet |
 
-Bei Verbindungsfehlern oder fehlender Kennung behalten die Sensoren ihre letzten Werte für höchstens zwei fehlgeschlagene Abfragen. Danach und bei allen anderen Fehlern bleiben sie bis zum nächsten gültigen Paket ohne Wert. Der Status meldet die Störung immer sofort. Ein Zähleranstieg gilt als unplausibel, wenn er 1 kWh plus 250 kW über die seit der letzten Messung vergangene Zeit übersteigt. Schlägt bereits die erste Abfrage beim Start fehl, übernimmt Home Assistant die Wiederholungen. Die Prüfung auf Zählerrückgänge gilt während der Laufzeit des Koordinators. Ein Neuladen, auch nach einer Optionsänderung, setzt die Vergleichsbasis zurück.
+Bei Verbindungsfehlern, fehlender Kennung oder unlesbarer Antwort behalten die Sensoren ihre letzten Werte für höchstens zwei fehlgeschlagene Abfragen. Danach und bei allen anderen Fehlern bleiben sie bis zum nächsten gültigen Paket ohne Wert. Der Status meldet die Störung immer sofort. Ein Zähleranstieg gilt als unplausibel, wenn er 1 kWh plus 250 kW über die seit der letzten Messung vergangene Zeit übersteigt. Schlägt bereits die erste Abfrage beim Start fehl, übernimmt Home Assistant die Wiederholungen. Die Prüfung auf Zählerrückgänge gilt während der Laufzeit des Koordinators. Ein Neuladen, auch nach einer Optionsänderung, setzt die Vergleichsbasis zurück.
 
 ## Automatisierte Tests
 

@@ -58,7 +58,8 @@ class LocalMeter:
             return web.Response(body=b"{}")
         if self.mode == "oversize":
             return web.Response(body=b" " * 2049)
-        line = f"0 {int(time.time()) - self.age} {self.watts} {self.imported} 0 0 {self.exported} 87"
+        meter_status = 1 if self.mode == "fault" else 0
+        line = f"{meter_status} {int(time.time()) - self.age} {self.watts} {self.imported} 0 0 {self.exported} 87"
         key = self.requests[-1]["params"]["key"]
         if key == "box_id":
             line = self.box
@@ -82,6 +83,8 @@ class LocalMeter:
                         }
                     ]
                 )
+        if self.mode == "garbled" and key in ("atad_tsetal", "tnerruc"):
+            line = ""
         payload = json.dumps(
             {
                 "jsonrpc": "2.0",
@@ -422,6 +425,36 @@ class HomeAssistantTests(IsolatedAsyncioTestCase):
             await c.async_refresh()
         self.assertEqual(c.status, "identity")
         self.assertEqual(self.values()[power].state, "unavailable")
+
+    async def test_garbled_reply_after_outage_keeps_values(self):
+        """A reader coming back may first send something unreadable."""
+        entry = await self.add()
+        c = entry.runtime_data
+        power = "sensor.powerfox_lan_netzleistung"
+        quality = self.identities(entry)[f"{entry.entry_id}_quality"]
+        for mode, status in (("timeout", "offline"), ("garbled", "invalid")):
+            self.meter.mode = mode
+            await c.async_refresh()
+            self.assertEqual(self.values()[power].state, "-241")
+            self.assertEqual(self.values()[quality].state, status)
+        # Both kinds of failure share one allowance.
+        with self.assertLogs(level="ERROR"):
+            await c.async_refresh()
+        self.assertEqual(self.values()[power].state, "unavailable")
+        self.meter.mode = "valid"
+        await c.async_refresh()
+        self.assertEqual(self.values()[power].state, "-241")
+        self.assertEqual(self.values()[quality].state, "compact")
+
+    async def test_reported_meter_fault_is_never_bridged(self):
+        entry = await self.add()
+        self.meter.mode = "fault"
+        with self.assertLogs(level="ERROR"):
+            await entry.runtime_data.async_refresh()
+        self.assertEqual(entry.runtime_data.status, "invalid")
+        self.assertEqual(
+            self.values()["sensor.powerfox_lan_netzleistung"].state, "unavailable"
+        )
 
     async def test_implausible_jump_does_not_block_later_readings(self):
         entry = await self.add()

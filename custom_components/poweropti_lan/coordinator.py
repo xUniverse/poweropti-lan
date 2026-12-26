@@ -13,7 +13,15 @@ from homeassistant.const import CONF_HOST
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .client import InvalidTime, MeterError, PowerOptiClient, Reading, Unreachable
+from .client import (
+    ImplausibleReply,
+    InvalidTime,
+    MeterError,
+    PowerOptiClient,
+    Reading,
+    Unreachable,
+    UnsupportedReply,
+)
 from .const import (
     DEFAULT_SECONDS,
     DOMAIN,
@@ -31,7 +39,7 @@ type PowerOptiEntry = ConfigEntry[PowerOptiCoordinator]
 
 
 class _ShortOutage(UpdateFailed):
-    """No answer or no identity. Contradictory data is never bridged."""
+    """No answer, no identity or nothing readable. Faulty data is never bridged."""
 
 
 class PowerOptiCoordinator(DataUpdateCoordinator[Reading]):
@@ -98,6 +106,11 @@ class PowerOptiCoordinator(DataUpdateCoordinator[Reading]):
             raise _ShortOutage(str(err)) from err
         except MeterError as err:
             self.status = "stale" if isinstance(err, InvalidTime) else "invalid"
+            if isinstance(err, UnsupportedReply) and not isinstance(
+                err, ImplausibleReply
+            ):
+                # A reader that is just coming back may first send garbage.
+                raise _ShortOutage(str(err)) from err
             raise UpdateFailed(str(err)) from err
         counters = {"import": reading.imported_wh, "export": reading.exported_wh}
         if any(self._decreased(key, value) for key, value in counters.items()):
